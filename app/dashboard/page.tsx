@@ -231,6 +231,70 @@ export default function DashboardPage() {
           </Card>
         )}
 
+        {/* Current Year Gameplan */}
+        {(() => {
+          const currentYearGameplan = gameplans.find(gp => gp.year === currentYear)
+          
+          if (currentYearGameplan) {
+            return (
+              <div className="mb-8">
+                <Card
+                  className="cursor-pointer transition-all hover:shadow-xl hover:border-primary/50 border-2 border-primary/30 bg-gradient-to-br from-purple-50 via-pink-50 to-blue-50 overflow-hidden"
+                  onClick={() => router.push(`/gameplan/${currentYearGameplan.id}`)}
+                >
+                  <CardHeader className="pb-4">
+                    <div className="flex items-start justify-between mb-3">
+                      <div className="flex items-center gap-3">
+                        <span className="text-6xl leading-none">{yearThemeEmoji || "✨"}</span>
+                        <div>
+                          <CardTitle className="text-5xl font-extrabold text-gradient mb-1 leading-tight">
+                            {currentYearGameplan.year}
+                          </CardTitle>
+                          <p className="text-xs font-semibold text-primary/70 uppercase tracking-wider">
+                            IS THE YEAR OF
+                          </p>
+                        </div>
+                      </div>
+                      <Calendar className="h-6 w-6 text-primary/60" />
+                    </div>
+                    {currentYearGameplan.year_of && (
+                      <div className="pl-2">
+                        <p className="text-2xl font-bold text-foreground leading-relaxed">
+                          {currentYearGameplan.year_of}
+                        </p>
+                      </div>
+                    )}
+                  </CardHeader>
+                  <CardContent className="pt-0">
+                    <Button variant="outline" className="w-full border-primary/30 hover:bg-primary/5">
+                      View Gameplan
+                    </Button>
+                  </CardContent>
+                </Card>
+              </div>
+            )
+          }
+          
+          return (
+            <div className="mb-8">
+              <h2 className="text-2xl font-semibold mb-4 text-gradient">{currentYear} Gameplan</h2>
+              <Card className="border-primary/20 gradient-accent">
+                <CardContent className="pt-6 text-center text-muted-foreground">
+                  <p className="mb-4">No {currentYear} gameplan yet.</p>
+                  <Button
+                    variant="outline"
+                    onClick={() => router.push("/gameplans")}
+                    className="w-full sm:w-auto"
+                  >
+                    <Calendar className="mr-2 h-4 w-4" />
+                    Go to Gameplans to Create One
+                  </Button>
+                </CardContent>
+              </Card>
+            </div>
+          )
+        })()}
+
         {/* Upcoming Deadlines */}
         {gameplans.length > 0 && (() => {
           // Only show deadlines from current year gameplan
@@ -296,70 +360,6 @@ export default function DashboardPage() {
             )
           }
           return null
-        })()}
-
-        {/* Current Year Gameplan */}
-        {(() => {
-          const currentYearGameplan = gameplans.find(gp => gp.year === currentYear)
-          
-          if (currentYearGameplan) {
-            return (
-              <div className="mb-8">
-                <Card
-                  className="cursor-pointer transition-all hover:shadow-xl hover:border-primary/50 border-2 border-primary/30 bg-gradient-to-br from-purple-50 via-pink-50 to-blue-50 overflow-hidden"
-                  onClick={() => router.push(`/gameplan/${currentYearGameplan.id}`)}
-                >
-                  <CardHeader className="pb-4">
-                    <div className="flex items-start justify-between mb-3">
-                      <div className="flex items-center gap-3">
-                        <span className="text-6xl leading-none">{yearThemeEmoji || "✨"}</span>
-                        <div>
-                          <CardTitle className="text-5xl font-extrabold text-gradient mb-1 leading-tight">
-                            {currentYearGameplan.year}
-                          </CardTitle>
-                          <p className="text-xs font-semibold text-primary/70 uppercase tracking-wider">
-                            IS THE YEAR OF
-                          </p>
-                        </div>
-                      </div>
-                      <Calendar className="h-6 w-6 text-primary/60" />
-                    </div>
-                    {currentYearGameplan.year_of && (
-                      <div className="pl-2">
-                        <p className="text-2xl font-bold text-foreground leading-relaxed">
-                          {currentYearGameplan.year_of}
-                        </p>
-                      </div>
-                    )}
-                  </CardHeader>
-                  <CardContent className="pt-0">
-                    <Button variant="outline" className="w-full border-primary/30 hover:bg-primary/5">
-                      View Gameplan
-                    </Button>
-                  </CardContent>
-                </Card>
-              </div>
-            )
-          }
-          
-          return (
-            <div className="mb-8">
-              <h2 className="text-2xl font-semibold mb-4 text-gradient">{currentYear} Gameplan</h2>
-              <Card className="border-primary/20 gradient-accent">
-                <CardContent className="pt-6 text-center text-muted-foreground">
-                  <p className="mb-4">No {currentYear} gameplan yet.</p>
-                  <Button
-                    variant="outline"
-                    onClick={() => router.push("/gameplans")}
-                    className="w-full sm:w-auto"
-                  >
-                    <Calendar className="mr-2 h-4 w-4" />
-                    Go to Gameplans to Create One
-                  </Button>
-                </CardContent>
-              </Card>
-            </div>
-          )
         })()}
 
 
