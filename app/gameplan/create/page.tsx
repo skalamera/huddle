@@ -1,0 +1,619 @@
+"use client"
+
+import { useState, useEffect } from "react"
+import { useRouter, useSearchParams } from "next/navigation"
+import { supabase } from "@/lib/supabase"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Textarea } from "@/components/ui/textarea"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { ArrowLeft, ArrowRight, Sparkles } from "lucide-react"
+import { useToast } from "@/hooks/use-toast"
+import { generateQuotes } from "@/lib/gemini"
+
+interface GameplanData {
+  year: number
+  year_of: string
+  my_things: string[]
+  things_in: string[]
+  things_out: string[]
+  values: string[]
+  objectives: Array<{
+    text: string
+    completed: boolean
+    deadline?: string
+    subItems?: Array<{
+      text: string
+      completed: boolean
+    }>
+  }>
+  financial_investments: string[]
+  hobbies: string[]
+  health: string[]
+  helpful_quotes: string[]
+}
+
+const STEPS = [
+  "Year & Theme",
+  "My Things",
+  "In & Out",
+  "Values",
+  "Objectives",
+  "Financial Investments",
+  "Hobbies",
+  "Health",
+  "Helpful Quotes",
+]
+
+export default function CreateGameplanPage() {
+  const searchParams = useSearchParams()
+  const router = useRouter()
+  const { toast } = useToast()
+  const [currentStep, setCurrentStep] = useState(0)
+  const [loading, setLoading] = useState(false)
+  const [generatingQuotes, setGeneratingQuotes] = useState(false)
+  
+  const [data, setData] = useState<GameplanData>({
+    year: parseInt(searchParams.get("year") || new Date().getFullYear().toString()),
+    year_of: "",
+    my_things: [""],
+    things_in: [""],
+    things_out: [""],
+    values: [""],
+    objectives: [{ text: "", completed: false }],
+    financial_investments: [""],
+    hobbies: [""],
+    health: [""],
+    helpful_quotes: [""],
+  })
+
+  const [tempInputs, setTempInputs] = useState<Record<string, string[]>>({
+    my_things: [""],
+    things_in: [""],
+    things_out: [""],
+    values: [""],
+    financial_investments: [""],
+    hobbies: [""],
+    health: [""],
+    helpful_quotes: [""],
+  })
+
+  useEffect(() => {
+    async function checkAuth() {
+      const { data: { session } } = await supabase.auth.getSession()
+      if (!session) {
+        router.push("/auth/login")
+      }
+    }
+    checkAuth()
+  }, [router])
+
+  function updateArrayField(field: keyof typeof tempInputs, index: number, value: string) {
+    const newArray = [...tempInputs[field]]
+    newArray[index] = value
+    setTempInputs({ ...tempInputs, [field]: newArray })
+  }
+
+  function addArrayItem(field: keyof typeof tempInputs) {
+    setTempInputs({ ...tempInputs, [field]: [...tempInputs[field], ""] })
+  }
+
+  function removeArrayItem(field: keyof typeof tempInputs, index: number) {
+    const newArray = tempInputs[field].filter((_, i) => i !== index)
+    setTempInputs({ ...tempInputs, [field]: newArray.length > 0 ? newArray : [""] })
+  }
+
+  function updateObjective(index: number, field: string, value: any) {
+    const newObjectives = [...data.objectives]
+    if (field === "text") {
+      newObjectives[index] = { ...newObjectives[index], text: value }
+    } else if (field === "deadline") {
+      newObjectives[index] = { ...newObjectives[index], deadline: value }
+    } else if (field === "subItems") {
+      newObjectives[index] = { ...newObjectives[index], subItems: value }
+    }
+    setData({ ...data, objectives: newObjectives })
+  }
+
+  function addObjective() {
+    setData({
+      ...data,
+      objectives: [...data.objectives, { text: "", completed: false }],
+    })
+  }
+
+  function removeObjective(index: number) {
+    setData({
+      ...data,
+      objectives: data.objectives.filter((_, i) => i !== index),
+    })
+  }
+
+  async function handleNext() {
+    // Save current step data
+    if (currentStep === 0) {
+      // Year & Theme - already saved
+    } else if (currentStep === 1) {
+      setData({ ...data, my_things: tempInputs.my_things.filter((t) => t.trim()) })
+    } else if (currentStep === 2) {
+      setData({
+        ...data,
+        things_in: tempInputs.things_in.filter((t) => t.trim()),
+        things_out: tempInputs.things_out.filter((t) => t.trim()),
+      })
+    } else if (currentStep === 3) {
+      setData({ ...data, values: tempInputs.values.filter((v) => v.trim()) })
+    } else if (currentStep === 5) {
+      setData({
+        ...data,
+        financial_investments: tempInputs.financial_investments.filter((f) => f.trim()),
+      })
+    } else if (currentStep === 6) {
+      setData({ ...data, hobbies: tempInputs.hobbies.filter((h) => h.trim()) })
+    } else if (currentStep === 7) {
+      setData({ ...data, health: tempInputs.health.filter((h) => h.trim()) })
+    } else if (currentStep === 8) {
+      setData({
+        ...data,
+        helpful_quotes: tempInputs.helpful_quotes.filter((q) => q.trim()),
+      })
+    }
+
+    if (currentStep === STEPS.length - 1) {
+      await handleSubmit()
+    } else {
+      setCurrentStep(currentStep + 1)
+    }
+  }
+
+  async function generateAIQuotes() {
+    setGeneratingQuotes(true)
+    try {
+      const context = `
+Year: ${data.year}
+Year Theme: ${data.year_of}
+My Things: ${data.my_things.join(", ")}
+Things In: ${data.things_in.join(", ")}
+Things Out: ${data.things_out.join(", ")}
+Values: ${data.values.join(", ")}
+Objectives: ${data.objectives.map((o) => o.text).join(", ")}
+Financial Investments: ${data.financial_investments.join(", ")}
+Hobbies: ${data.hobbies.join(", ")}
+Health: ${data.health.join(", ")}
+`
+
+      const quotes = await generateQuotes(context)
+      setTempInputs({
+        ...tempInputs,
+        helpful_quotes: quotes.length > 0 ? quotes : tempInputs.helpful_quotes,
+      })
+      toast({
+        title: "Success",
+        description: "AI quotes generated! Review and edit as needed.",
+      })
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to generate quotes. Please try again.",
+        variant: "destructive",
+      })
+    }
+    setGeneratingQuotes(false)
+  }
+
+  async function handleSubmit() {
+    setLoading(true)
+
+    // Final data preparation
+    const finalData = {
+      ...data,
+      helpful_quotes: tempInputs.helpful_quotes.filter((q) => q.trim()),
+    }
+
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) {
+      router.push("/auth/login")
+      return
+    }
+
+    const { error } = await supabase.from("gameplans").insert({
+      user_id: user.id,
+      year: finalData.year,
+      year_of: finalData.year_of,
+      my_things: finalData.my_things,
+      things_in: finalData.things_in,
+      things_out: finalData.things_out,
+      values: finalData.values,
+      objectives: finalData.objectives,
+      financial_investments: finalData.financial_investments,
+      hobbies: finalData.hobbies,
+      health: finalData.health,
+      helpful_quotes: finalData.helpful_quotes,
+    })
+
+    if (error) {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      })
+    } else {
+      toast({
+        title: "Success",
+        description: "Gameplan created successfully!",
+      })
+      router.push("/dashboard")
+    }
+
+    setLoading(false)
+  }
+
+  function renderStep() {
+    switch (currentStep) {
+      case 0:
+        return (
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="year">Year</Label>
+              <Input
+                id="year"
+                type="number"
+                value={data.year}
+                onChange={(e) => setData({ ...data, year: parseInt(e.target.value) })}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="year_of">{data.year} IS THE YEAR OF:</Label>
+              <Textarea
+                id="year_of"
+                placeholder="Getting physically fit, excelling at work..."
+                value={data.year_of}
+                onChange={(e) => setData({ ...data, year_of: e.target.value })}
+                rows={4}
+              />
+            </div>
+          </div>
+        )
+
+      case 1:
+        return (
+          <div className="space-y-4">
+            <Label>MY THINGS</Label>
+            {tempInputs.my_things.map((item, index) => (
+              <div key={index} className="flex gap-2">
+                <Input
+                  value={item}
+                  onChange={(e) => updateArrayField("my_things", index, e.target.value)}
+                  placeholder="e.g., Family, Investing, Career"
+                />
+                {tempInputs.my_things.length > 1 && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => removeArrayItem("my_things", index)}
+                  >
+                    Remove
+                  </Button>
+                )}
+              </div>
+            ))}
+            <Button type="button" variant="outline" onClick={() => addArrayItem("my_things")}>
+              Add Item
+            </Button>
+          </div>
+        )
+
+      case 2:
+        return (
+          <div className="space-y-6">
+            <div className="space-y-4">
+              <Label>IN</Label>
+              {tempInputs.things_in.map((item, index) => (
+                <div key={index} className="flex gap-2">
+                  <Input
+                    value={item}
+                    onChange={(e) => updateArrayField("things_in", index, e.target.value)}
+                    placeholder="e.g., Waking up earlier, Dating"
+                  />
+                  {tempInputs.things_in.length > 1 && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => removeArrayItem("things_in", index)}
+                    >
+                      Remove
+                    </Button>
+                  )}
+                </div>
+              ))}
+              <Button type="button" variant="outline" onClick={() => addArrayItem("things_in")}>
+                Add Item
+              </Button>
+            </div>
+
+            <div className="space-y-4">
+              <Label>OUT</Label>
+              {tempInputs.things_out.map((item, index) => (
+                <div key={index} className="flex gap-2">
+                  <Input
+                    value={item}
+                    onChange={(e) => updateArrayField("things_out", index, e.target.value)}
+                    placeholder="e.g., Being a perfectionist, Vaping"
+                  />
+                  {tempInputs.things_out.length > 1 && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => removeArrayItem("things_out", index)}
+                    >
+                      Remove
+                    </Button>
+                  )}
+                </div>
+              ))}
+              <Button type="button" variant="outline" onClick={() => addArrayItem("things_out")}>
+                Add Item
+              </Button>
+            </div>
+          </div>
+        )
+
+      case 3:
+        return (
+          <div className="space-y-4">
+            <Label>VALUES</Label>
+            {tempInputs.values.map((item, index) => (
+              <div key={index} className="flex gap-2">
+                <Input
+                  value={item}
+                  onChange={(e) => updateArrayField("values", index, e.target.value)}
+                  placeholder="e.g., Loyalty, Curiosity, Family"
+                />
+                {tempInputs.values.length > 1 && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => removeArrayItem("values", index)}
+                  >
+                    Remove
+                  </Button>
+                )}
+              </div>
+            ))}
+            <Button type="button" variant="outline" onClick={() => addArrayItem("values")}>
+              Add Value
+            </Button>
+          </div>
+        )
+
+      case 4:
+        return (
+          <div className="space-y-4">
+            <Label>OBJECTIVES</Label>
+            {data.objectives.map((obj, index) => (
+              <Card key={index} className="p-4">
+                <div className="space-y-3">
+                  <Input
+                    value={obj.text}
+                    onChange={(e) => updateObjective(index, "text", e.target.value)}
+                    placeholder="e.g., Going to gym consistently"
+                  />
+                  <Input
+                    type="date"
+                    value={obj.deadline || ""}
+                    onChange={(e) => updateObjective(index, "deadline", e.target.value)}
+                    placeholder="Deadline (optional)"
+                  />
+                  {data.objectives.length > 1 && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => removeObjective(index)}
+                    >
+                      Remove
+                    </Button>
+                  )}
+                </div>
+              </Card>
+            ))}
+            <Button type="button" variant="outline" onClick={addObjective}>
+              Add Objective
+            </Button>
+          </div>
+        )
+
+      case 5:
+        return (
+          <div className="space-y-4">
+            <Label>FINANCIAL INVESTMENTS</Label>
+            {tempInputs.financial_investments.map((item, index) => (
+              <div key={index} className="flex gap-2">
+                <Input
+                  value={item}
+                  onChange={(e) =>
+                    updateArrayField("financial_investments", index, e.target.value)
+                  }
+                  placeholder="e.g., Equities, Index funds, BTC"
+                />
+                {tempInputs.financial_investments.length > 1 && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => removeArrayItem("financial_investments", index)}
+                  >
+                    Remove
+                  </Button>
+                )}
+              </div>
+            ))}
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => addArrayItem("financial_investments")}
+            >
+              Add Investment
+            </Button>
+          </div>
+        )
+
+      case 6:
+        return (
+          <div className="space-y-4">
+            <Label>HOBBIES</Label>
+            {tempInputs.hobbies.map((item, index) => (
+              <div key={index} className="flex gap-2">
+                <Input
+                  value={item}
+                  onChange={(e) => updateArrayField("hobbies", index, e.target.value)}
+                  placeholder="e.g., Racing, Producing music"
+                />
+                {tempInputs.hobbies.length > 1 && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => removeArrayItem("hobbies", index)}
+                  >
+                    Remove
+                  </Button>
+                )}
+              </div>
+            ))}
+            <Button type="button" variant="outline" onClick={() => addArrayItem("hobbies")}>
+              Add Hobby
+            </Button>
+          </div>
+        )
+
+      case 7:
+        return (
+          <div className="space-y-4">
+            <Label>HEALTH</Label>
+            {tempInputs.health.map((item, index) => (
+              <div key={index} className="flex gap-2">
+                <Input
+                  value={item}
+                  onChange={(e) => updateArrayField("health", index, e.target.value)}
+                  placeholder="e.g., Gym, Better diet, Stop vaping"
+                />
+                {tempInputs.health.length > 1 && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => removeArrayItem("health", index)}
+                  >
+                    Remove
+                  </Button>
+                )}
+              </div>
+            ))}
+            <Button type="button" variant="outline" onClick={() => addArrayItem("health")}>
+              Add Health Goal
+            </Button>
+          </div>
+        )
+
+      case 8:
+        return (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <Label>HELPFUL QUOTES</Label>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={generateAIQuotes}
+                disabled={generatingQuotes}
+              >
+                <Sparkles className="mr-2 h-4 w-4" />
+                {generatingQuotes ? "Generating..." : "Generate AI Quotes"}
+              </Button>
+            </div>
+            {tempInputs.helpful_quotes.map((quote, index) => (
+              <div key={index} className="flex gap-2">
+                <Textarea
+                  value={quote}
+                  onChange={(e) => updateArrayField("helpful_quotes", index, e.target.value)}
+                  placeholder="e.g., Progress over perfection"
+                  rows={2}
+                />
+                {tempInputs.helpful_quotes.length > 1 && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => removeArrayItem("helpful_quotes", index)}
+                  >
+                    Remove
+                  </Button>
+                )}
+              </div>
+            ))}
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => addArrayItem("helpful_quotes")}
+            >
+              Add Quote
+            </Button>
+          </div>
+        )
+
+      default:
+        return null
+    }
+  }
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 py-8">
+      <div className="container mx-auto max-w-2xl px-4">
+        <Card>
+          <CardHeader>
+            <CardTitle>Create {data.year} Gameplan</CardTitle>
+            <CardDescription>
+              Step {currentStep + 1} of {STEPS.length}: {STEPS[currentStep]}
+            </CardDescription>
+            <div className="mt-4 flex gap-2">
+              {STEPS.map((step, index) => (
+                <div
+                  key={index}
+                  className={`h-2 flex-1 rounded ${
+                    index <= currentStep ? "bg-primary" : "bg-muted"
+                  }`}
+                />
+              ))}
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            {renderStep()}
+
+            <div className="flex justify-between pt-4">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setCurrentStep(Math.max(0, currentStep - 1))}
+                disabled={currentStep === 0}
+              >
+                <ArrowLeft className="mr-2 h-4 w-4" />
+                Previous
+              </Button>
+              <Button
+                type="button"
+                onClick={handleNext}
+                disabled={loading}
+              >
+                {currentStep === STEPS.length - 1 ? (
+                  "Create Gameplan"
+                ) : (
+                  <>
+                    Next
+                    <ArrowRight className="ml-2 h-4 w-4" />
+                  </>
+                )}
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  )
+}
+

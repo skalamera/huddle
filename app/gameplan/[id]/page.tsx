@@ -1,0 +1,538 @@
+"use client"
+
+import { useEffect, useState } from "react"
+import { useRouter, useParams } from "next/navigation"
+import { supabase } from "@/lib/supabase"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Textarea } from "@/components/ui/textarea"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Checkbox } from "@/components/ui/checkbox"
+import { ArrowLeft, Edit2, Save, X, Calendar, CheckCircle2, Circle } from "lucide-react"
+import { useToast } from "@/hooks/use-toast"
+
+interface Objective {
+  text: string
+  completed: boolean
+  deadline?: string
+  subItems?: Array<{
+    text: string
+    completed: boolean
+  }>
+}
+
+interface Gameplan {
+  id: string
+  year: number
+  year_of?: string
+  my_things?: string[]
+  things_in?: string[]
+  things_out?: string[]
+  values?: string[]
+  objectives?: Objective[]
+  financial_investments?: string[]
+  hobbies?: string[]
+  health?: string[]
+  helpful_quotes?: string[]
+}
+
+export default function GameplanPage() {
+  const params = useParams()
+  const router = useRouter()
+  const { toast } = useToast()
+  const [gameplan, setGameplan] = useState<Gameplan | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [editing, setEditing] = useState(false)
+  const [editData, setEditData] = useState<Gameplan | null>(null)
+
+  useEffect(() => {
+    async function loadGameplan() {
+      const { data: { session } } = await supabase.auth.getSession()
+      if (!session) {
+        router.push("/auth/login")
+        return
+      }
+
+      const { data, error } = await supabase
+        .from("gameplans")
+        .select("*")
+        .eq("id", params.id)
+        .single()
+
+      if (error) {
+        toast({
+          title: "Error",
+          description: error.message,
+          variant: "destructive",
+        })
+        router.push("/dashboard")
+      } else {
+        setGameplan(data)
+        setEditData(data)
+      }
+
+      setLoading(false)
+    }
+
+    loadGameplan()
+  }, [params.id, router, toast])
+
+  async function toggleObjective(index: number) {
+    if (!gameplan || !gameplan.objectives) return
+
+    const newObjectives = [...gameplan.objectives]
+    newObjectives[index] = {
+      ...newObjectives[index],
+      completed: !newObjectives[index].completed,
+    }
+
+    const updatedGameplan = { ...gameplan, objectives: newObjectives }
+    setGameplan(updatedGameplan)
+
+    const { error } = await supabase
+      .from("gameplans")
+      .update({ objectives: newObjectives })
+      .eq("id", gameplan.id)
+
+    if (error) {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      })
+      // Revert on error
+      setGameplan(gameplan)
+    } else {
+      toast({
+        title: "Updated",
+        description: "Progress saved!",
+      })
+    }
+  }
+
+  async function handleSave() {
+    if (!editData) return
+
+    setLoading(true)
+    const { error } = await supabase
+      .from("gameplans")
+      .update({
+        year_of: editData.year_of,
+        my_things: editData.my_things,
+        things_in: editData.things_in,
+        things_out: editData.things_out,
+        values: editData.values,
+        objectives: editData.objectives,
+        financial_investments: editData.financial_investments,
+        hobbies: editData.hobbies,
+        health: editData.health,
+        helpful_quotes: editData.helpful_quotes,
+      })
+      .eq("id", editData.id)
+
+    if (error) {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      })
+    } else {
+      setGameplan(editData)
+      setEditing(false)
+      toast({
+        title: "Success",
+        description: "Gameplan updated!",
+      })
+    }
+
+    setLoading(false)
+  }
+
+  function getProgressPercentage() {
+    if (!gameplan || !gameplan.objectives || gameplan.objectives.length === 0) return 0
+    const completed = gameplan.objectives.filter((obj) => obj.completed).length
+    return Math.round((completed / gameplan.objectives.length) * 100)
+  }
+
+  function getDaysUntilDeadline(deadline?: string) {
+    if (!deadline) return null
+    const today = new Date()
+    const deadlineDate = new Date(deadline)
+    const diffTime = deadlineDate.getTime() - today.getTime()
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24))
+    return diffDays
+  }
+
+  if (loading && !gameplan) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <div className="animate-pulse text-muted-foreground">Loading...</div>
+      </div>
+    )
+  }
+
+  if (!gameplan) return null
+
+  const progress = getProgressPercentage()
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 py-8">
+      <div className="container mx-auto max-w-4xl px-4">
+        {/* Header */}
+        <div className="mb-6 flex items-center justify-between">
+          <Button variant="outline" onClick={() => router.push("/dashboard")}>
+            <ArrowLeft className="mr-2 h-4 w-4" />
+            Back to Dashboard
+          </Button>
+          <Button
+            variant={editing ? "outline" : "default"}
+            onClick={() => {
+              if (editing) {
+                setEditData(gameplan)
+                setEditing(false)
+              } else {
+                setEditing(true)
+              }
+            }}
+          >
+            {editing ? (
+              <>
+                <X className="mr-2 h-4 w-4" />
+                Cancel
+              </>
+            ) : (
+              <>
+                <Edit2 className="mr-2 h-4 w-4" />
+                Edit
+              </>
+            )}
+          </Button>
+        </div>
+
+        {/* Progress Card */}
+        <Card className="mb-6 border-primary/20 bg-gradient-to-r from-primary/5 to-primary/10">
+          <CardHeader>
+            <CardTitle className="text-2xl">{gameplan.year} Gameplan</CardTitle>
+            {gameplan.year_of && (
+              <CardDescription className="text-lg">{gameplan.year_of}</CardDescription>
+            )}
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-2">
+              <div className="flex items-center justify-between text-sm">
+                <span className="font-medium">Overall Progress</span>
+                <span className="font-bold">{progress}%</span>
+              </div>
+              <div className="h-4 w-full overflow-hidden rounded-full bg-muted">
+                <div
+                  className="h-full bg-primary transition-all duration-500"
+                  style={{ width: `${progress}%` }}
+                />
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {gameplan.objectives?.filter((obj) => obj.completed).length || 0} of{" "}
+                {gameplan.objectives?.length || 0} objectives completed
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Main Content */}
+        {editing ? (
+          <div className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>Edit Gameplan</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                <div className="space-y-2">
+                  <Label>{gameplan.year} IS THE YEAR OF:</Label>
+                  <Textarea
+                    value={editData?.year_of || ""}
+                    onChange={(e) =>
+                      setEditData({ ...editData!, year_of: e.target.value })
+                    }
+                    rows={3}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label>MY THINGS</Label>
+                  {(editData?.my_things || []).map((item, index) => (
+                    <Input
+                      key={index}
+                      value={item}
+                      onChange={(e) => {
+                        const newThings = [...(editData?.my_things || [])]
+                        newThings[index] = e.target.value
+                        setEditData({ ...editData!, my_things: newThings })
+                      }}
+                    />
+                  ))}
+                </div>
+
+                <div className="space-y-2">
+                  <Label>IN</Label>
+                  {(editData?.things_in || []).map((item, index) => (
+                    <Input
+                      key={index}
+                      value={item}
+                      onChange={(e) => {
+                        const newIn = [...(editData?.things_in || [])]
+                        newIn[index] = e.target.value
+                        setEditData({ ...editData!, things_in: newIn })
+                      }}
+                    />
+                  ))}
+                </div>
+
+                <div className="space-y-2">
+                  <Label>OUT</Label>
+                  {(editData?.things_out || []).map((item, index) => (
+                    <Input
+                      key={index}
+                      value={item}
+                      onChange={(e) => {
+                        const newOut = [...(editData?.things_out || [])]
+                        newOut[index] = e.target.value
+                        setEditData({ ...editData!, things_out: newOut })
+                      }}
+                    />
+                  ))}
+                </div>
+
+                <div className="space-y-2">
+                  <Label>VALUES</Label>
+                  {(editData?.values || []).map((item, index) => (
+                    <Input
+                      key={index}
+                      value={item}
+                      onChange={(e) => {
+                        const newValues = [...(editData?.values || [])]
+                        newValues[index] = e.target.value
+                        setEditData({ ...editData!, values: newValues })
+                      }}
+                    />
+                  ))}
+                </div>
+
+                <Button onClick={handleSave} className="w-full" disabled={loading}>
+                  <Save className="mr-2 h-4 w-4" />
+                  Save Changes
+                </Button>
+              </CardContent>
+            </Card>
+          </div>
+        ) : (
+          <div className="space-y-6">
+            {/* My Things */}
+            {gameplan.my_things && gameplan.my_things.length > 0 && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>MY THINGS</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <ul className="list-disc space-y-1 pl-5">
+                    {gameplan.my_things.map((thing, index) => (
+                      <li key={index}>{thing}</li>
+                    ))}
+                  </ul>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* In & Out */}
+            <div className="grid gap-4 md:grid-cols-2">
+              {gameplan.things_in && gameplan.things_in.length > 0 && (
+                <Card className="border-green-200 bg-green-50/50">
+                  <CardHeader>
+                    <CardTitle className="text-green-700">IN</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <ul className="list-disc space-y-1 pl-5">
+                      {gameplan.things_in.map((item, index) => (
+                        <li key={index}>{item}</li>
+                      ))}
+                    </ul>
+                  </CardContent>
+                </Card>
+              )}
+
+              {gameplan.things_out && gameplan.things_out.length > 0 && (
+                <Card className="border-red-200 bg-red-50/50">
+                  <CardHeader>
+                    <CardTitle className="text-red-700">OUT</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <ul className="list-disc space-y-1 pl-5">
+                      {gameplan.things_out.map((item, index) => (
+                        <li key={index}>{item}</li>
+                      ))}
+                    </ul>
+                  </CardContent>
+                </Card>
+              )}
+            </div>
+
+            {/* Values */}
+            {gameplan.values && gameplan.values.length > 0 && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>VALUES</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex flex-wrap gap-2">
+                    {gameplan.values.map((value, index) => (
+                      <span
+                        key={index}
+                        className="rounded-full bg-primary/10 px-4 py-2 text-sm font-medium"
+                      >
+                        {value}
+                      </span>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Objectives with Progress Tracking */}
+            {gameplan.objectives && gameplan.objectives.length > 0 && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>OBJECTIVES</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  {gameplan.objectives.map((obj, index) => {
+                    const daysUntil = getDaysUntilDeadline(obj.deadline)
+                    return (
+                      <div
+                        key={index}
+                        className={`flex items-start gap-3 rounded-lg border p-4 ${
+                          obj.completed ? "bg-green-50/50 border-green-200" : "bg-background"
+                        }`}
+                      >
+                        <Checkbox
+                          checked={obj.completed}
+                          onCheckedChange={() => toggleObjective(index)}
+                          className="mt-1"
+                        />
+                        <div className="flex-1">
+                          <div className="flex items-center gap-2">
+                            {obj.completed ? (
+                              <CheckCircle2 className="h-5 w-5 text-green-600" />
+                            ) : (
+                              <Circle className="h-5 w-5 text-muted-foreground" />
+                            )}
+                            <p
+                              className={`flex-1 ${
+                                obj.completed ? "line-through text-muted-foreground" : ""
+                              }`}
+                            >
+                              {obj.text}
+                            </p>
+                          </div>
+                          {obj.deadline && (
+                            <div className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
+                              <Calendar className="h-4 w-4" />
+                              <span>
+                                Deadline: {new Date(obj.deadline).toLocaleDateString()}
+                                {daysUntil !== null && (
+                                  <span
+                                    className={`ml-2 ${
+                                      daysUntil < 0
+                                        ? "text-red-600 font-semibold"
+                                        : daysUntil < 7
+                                        ? "text-orange-600 font-semibold"
+                                        : ""
+                                    }`}
+                                  >
+                                    ({daysUntil < 0
+                                      ? `${Math.abs(daysUntil)} days overdue`
+                                      : `${daysUntil} days left`})
+                                  </span>
+                                )}
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    )
+                  })}
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Financial Investments */}
+            {gameplan.financial_investments &&
+              gameplan.financial_investments.length > 0 && (
+                <Card>
+                  <CardHeader>
+                    <CardTitle>FINANCIAL INVESTMENTS</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <ul className="list-disc space-y-1 pl-5">
+                      {gameplan.financial_investments.map((item, index) => (
+                        <li key={index}>{item}</li>
+                      ))}
+                    </ul>
+                  </CardContent>
+                </Card>
+              )}
+
+            {/* Hobbies */}
+            {gameplan.hobbies && gameplan.hobbies.length > 0 && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>HOBBIES</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <ul className="list-disc space-y-1 pl-5">
+                    {gameplan.hobbies.map((hobby, index) => (
+                      <li key={index}>{hobby}</li>
+                    ))}
+                  </ul>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Health */}
+            {gameplan.health && gameplan.health.length > 0 && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>HEALTH</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <ul className="list-disc space-y-1 pl-5">
+                    {gameplan.health.map((item, index) => (
+                      <li key={index}>{item}</li>
+                    ))}
+                  </ul>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Helpful Quotes */}
+            {gameplan.helpful_quotes && gameplan.helpful_quotes.length > 0 && (
+              <Card className="border-primary/20 bg-gradient-to-r from-primary/5 to-primary/10">
+                <CardHeader>
+                  <CardTitle>HELPFUL QUOTES</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-3">
+                    {gameplan.helpful_quotes.map((quote, index) => (
+                      <p key={index} className="text-lg italic">
+                        "{quote}"
+                      </p>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
