@@ -104,15 +104,27 @@ export default function DashboardPage() {
       } else {
         setGameplans(data || [])
         
-        // Get random quote from all gameplans
-        const allQuotes = (data || [])
-          .flatMap(gp => {
-            // Handle both string arrays and potential object arrays
-            const quotes = gp.helpful_quotes || []
-            return quotes
-              .map((q: any) => typeof q === 'string' ? q : String(q))
-              .filter((q: string) => q && q.trim().length > 0)
-          })
+        // Get random quote from current year gameplan, fallback to all gameplans
+        const currentYearGameplan = (data || []).find((gp: any) => gp.year === currentYear)
+        let allQuotes: string[] = []
+        
+        if (currentYearGameplan) {
+          const quotes = currentYearGameplan.helpful_quotes || []
+          allQuotes = quotes
+            .map((q: any) => typeof q === 'string' ? q : String(q))
+            .filter((q: string) => q && q.trim().length > 0)
+        }
+        
+        // Fallback to all gameplans if current year has no quotes
+        if (allQuotes.length === 0) {
+          allQuotes = (data || [])
+            .flatMap((gp: any) => {
+              const quotes = gp.helpful_quotes || []
+              return quotes
+                .map((q: any) => typeof q === 'string' ? q : String(q))
+                .filter((q: string) => q && q.trim().length > 0)
+            })
+        }
         
         if (allQuotes.length > 0) {
           const randomIndex = Math.floor(Math.random() * allQuotes.length)
