@@ -16,6 +16,7 @@ import {
 import { Plus, LogOut, Calendar, Clock } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import Image from "next/image"
+import { BottomNavbar } from "@/components/navbar"
 
 export const dynamic = 'force-dynamic'
 
@@ -23,6 +24,14 @@ interface Objective {
   text: string
   completed: boolean
   deadline?: string
+  frequency?: {
+    value: number
+    unit: 'day' | 'week' | 'month'
+  }
+  frequencyProgress?: {
+    current: number
+    periodStart: string
+  }
 }
 
 interface Gameplan {
@@ -103,7 +112,7 @@ export default function DashboardPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 pb-20">
       <div className="container mx-auto px-4 py-8">
         {/* Header */}
         <div className="mb-8 flex items-center justify-between">
@@ -282,7 +291,197 @@ export default function DashboardPage() {
             </CardContent>
           </Card>
         )}
+
+        {/* Frequency-based Objectives Progress */}
+        {(() => {
+          const frequencyObjectives = gameplans
+            .flatMap(gp => (gp.objectives || [])
+              .filter(obj => obj.frequency && !obj.completed)
+              .map(obj => ({
+                ...obj,
+                year: gp.year,
+                gameplanId: gp.id,
+              }))
+            )
+
+          if (frequencyObjectives.length === 0) return null
+
+          return (
+            <Card className="mt-8 border-primary/30 bg-gradient-accent shadow-sm">
+              <CardHeader>
+                <CardTitle className="text-gradient">Daily Progress</CardTitle>
+                <CardDescription>Track your recurring objectives</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {frequencyObjectives.map((obj, idx) => {
+                  const progress = obj.frequencyProgress?.current || 0
+                  const target = obj.frequency!.value
+                  const unit = obj.frequency!.unit
+                  const percentage = Math.min((progress / target) * 100, 100)
+                  
+                  const getPeriodLabel = () => {
+                    const now = new Date()
+                    if (unit === 'day') return 'Today'
+                    if (unit === 'week') {
+                      const startOfWeek = new Date(now.setDate(now.getDate() - now.getDay()))
+                      return `This Week (${startOfWeek.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })})`
+                    }
+                    if (unit === 'month') {
+                      return `This Month (${now.toLocaleDateString('en-US', { month: 'long' })})`
+                    }
+                    return ''
+                  }
+
+                  return (
+                    <div key={idx} className="space-y-2">
+                      <div className="flex items-center justify-between text-sm">
+                        <div className="flex-1">
+                          <p className="font-medium">{obj.text}</p>
+                          <p className="text-xs text-muted-foreground">
+                            {getPeriodLabel()} • {target}x/{unit}
+                          </p>
+                        </div>
+                        <div className="text-right">
+                          <p className="font-bold text-primary">{progress}/{target}</p>
+                        </div>
+                      </div>
+                      <div className="h-3 w-full overflow-hidden rounded-full bg-muted">
+                        <div
+                          className="h-full gradient-primary transition-all duration-500 shadow-sm"
+                          style={{ width: `${percentage}%` }}
+                        />
+                      </div>
+                      <div className="flex gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={async () => {
+                            const gameplan = gameplans.find(gp => gp.id === obj.gameplanId)
+                            if (!gameplan) return
+
+                            const newProgress = Math.max(0, progress - 1)
+                            const updatedObjectives = gameplan.objectives!.map(o => 
+                              o.text === obj.text && o.frequency
+                                ? {
+                                    ...o,
+                                    frequencyProgress: {
+                                      current: newProgress,
+                                      periodStart: obj.frequencyProgress?.periodStart || new Date().toISOString()
+                                    }
+                                  }
+                                : o
+                            )
+
+                            const { error } = await supabase
+                              .from("gameplans")
+                              .update({ objectives: updatedObjectives })
+                              .eq("id", obj.gameplanId)
+
+                            if (!error) {
+                              const { data } = await supabase
+                                .from("gameplans")
+                                .select("id, year, year_of, helpful_quotes, objectives")
+                                .order("year", { ascending: false })
+                              setGameplans(data || [])
+                            } else {
+                              toast({
+                                title: "Error",
+                                description: error.message,
+                                variant: "destructive",
+                              })
+                            }
+                          }}
+                          disabled={progress === 0}
+                        >
+                          -
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={async () => {
+                            const gameplan = gameplans.find(gp => gp.id === obj.gameplanId)
+                            if (!gameplan) return
+
+                            const newProgress = Math.min(target, progress + 1)
+                            const now = new Date()
+                            let periodStart = obj.frequencyProgress?.periodStart || now.toISOString()
+                            
+                            // Reset if period changed
+                            if (unit === 'day') {
+                              const lastPeriod = new Date(periodStart)
+                              if (lastPeriod.toDateString() !== now.toDateString()) {
+                                periodStart = now.toISOString()
+                              }
+                            } else if (unit === 'week') {
+                              const lastPeriod = new Date(periodStart)
+                              const weekStart = new Date(now)
+                              weekStart.setDate(now.getDate() - now.getDay())
+                              weekStart.setHours(0, 0, 0, 0)
+                              if (lastPeriod < weekStart) {
+                                periodStart = weekStart.toISOString()
+                              }
+                            } else if (unit === 'month') {
+                              const lastPeriod = new Date(periodStart)
+                              const monthStart = new Date(now.getFullYear(), now.getMonth(), 1)
+                              if (lastPeriod.getMonth() !== now.getMonth() || lastPeriod.getFullYear() !== now.getFullYear()) {
+                                periodStart = monthStart.toISOString()
+                              }
+                            }
+
+                            const updatedObjectives = gameplan.objectives!.map(o => 
+                              o.text === obj.text && o.frequency
+                                ? {
+                                    ...o,
+                                    frequencyProgress: {
+                                      current: newProgress,
+                                      periodStart: periodStart
+                                    }
+                                  }
+                                : o
+                            )
+
+                            const { error } = await supabase
+                              .from("gameplans")
+                              .update({ objectives: updatedObjectives })
+                              .eq("id", obj.gameplanId)
+
+                            if (!error) {
+                              const { data } = await supabase
+                                .from("gameplans")
+                                .select("id, year, year_of, helpful_quotes, objectives")
+                                .order("year", { ascending: false })
+                              setGameplans(data || [])
+                            } else {
+                              toast({
+                                title: "Error",
+                                description: error.message,
+                                variant: "destructive",
+                              })
+                            }
+                          }}
+                          disabled={progress >= target}
+                        >
+                          +
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="ml-auto"
+                          onClick={() => router.push(`/gameplan/${obj.gameplanId}`)}
+                        >
+                          View
+                        </Button>
+                      </div>
+                    </div>
+                  )
+                })}
+              </CardContent>
+            </Card>
+          )
+        })()}
       </div>
+      <BottomNavbar />
+      <div className="h-20" /> {/* Spacer for bottom navbar */}
     </div>
   )
 }

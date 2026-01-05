@@ -24,6 +24,14 @@ import { ArrowLeft, Edit2, Save, X, Calendar } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import Image from "next/image"
 import { generateEmojis } from "@/lib/gemini"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import { BottomNavbar } from "@/components/navbar"
 
 export const dynamic = 'force-dynamic'
 
@@ -31,6 +39,14 @@ interface Objective {
   text: string
   completed: boolean
   deadline?: string
+  frequency?: {
+    value: number
+    unit: 'day' | 'week' | 'month'
+  }
+  frequencyProgress?: {
+    current: number
+    periodStart: string
+  }
   subItems?: Array<{
     text: string
     completed: boolean
@@ -283,7 +299,7 @@ export default function GameplanPage() {
   const progress = getProgressPercentage()
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 py-8">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 py-8 pb-20">
       <div className="container mx-auto max-w-4xl px-4">
         {/* Header */}
         <div className="mb-6 flex items-center justify-between">
@@ -388,16 +404,68 @@ export default function GameplanPage() {
                           }}
                           placeholder="e.g., Going to gym consistently"
                         />
-                        <Input
-                          type="date"
-                          value={obj.deadline || ""}
-                          onChange={(e) => {
-                            const newObjectives = [...(editData?.objectives || [])]
-                            newObjectives[index] = { ...newObjectives[index], deadline: e.target.value }
-                            setEditData({ ...editData!, objectives: newObjectives })
-                          }}
-                          placeholder="Deadline (optional)"
-                        />
+                        <div className="grid grid-cols-2 gap-2">
+                          <Input
+                            type="date"
+                            value={obj.deadline || ""}
+                            onChange={(e) => {
+                              const newObjectives = [...(editData?.objectives || [])]
+                              newObjectives[index] = { ...newObjectives[index], deadline: e.target.value }
+                              setEditData({ ...editData!, objectives: newObjectives })
+                            }}
+                            placeholder="Deadline (optional)"
+                          />
+                          <div className="flex gap-2">
+                            <Input
+                              type="number"
+                              min="1"
+                              value={obj.frequency?.value || ""}
+                              onChange={(e) => {
+                                const val = parseInt(e.target.value)
+                                const newObjectives = [...(editData?.objectives || [])]
+                                if (!isNaN(val) && val > 0) {
+                                  newObjectives[index] = {
+                                    ...newObjectives[index],
+                                    frequency: {
+                                      value: val,
+                                      unit: obj.frequency?.unit || "week"
+                                    }
+                                  }
+                                } else if (e.target.value === "") {
+                                  newObjectives[index] = { ...newObjectives[index], frequency: undefined }
+                                }
+                                setEditData({ ...editData!, objectives: newObjectives })
+                              }}
+                              placeholder="Frequency"
+                              className="w-20"
+                            />
+                            <Select
+                              value={obj.frequency?.unit || ""}
+                              onValueChange={(value: 'day' | 'week' | 'month') => {
+                                const newObjectives = [...(editData?.objectives || [])]
+                                if (obj.frequency?.value) {
+                                  newObjectives[index] = {
+                                    ...newObjectives[index],
+                                    frequency: {
+                                      value: obj.frequency.value,
+                                      unit: value
+                                    }
+                                  }
+                                  setEditData({ ...editData!, objectives: newObjectives })
+                                }
+                              }}
+                            >
+                              <SelectTrigger className="flex-1">
+                                <SelectValue placeholder="Unit" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="day">x/day</SelectItem>
+                                <SelectItem value="week">x/week</SelectItem>
+                                <SelectItem value="month">x/month</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </div>
+                        </div>
                         
                         {/* Sub-items */}
                         {obj.subItems && obj.subItems.length > 0 && (
@@ -581,29 +649,43 @@ export default function GameplanPage() {
                             >
                               {obj.text}
                             </p>
-                            {obj.deadline && (
-                              <div className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
-                                <Calendar className="h-4 w-4" />
-                                <span>
-                                  Deadline: {new Date(obj.deadline).toLocaleDateString()}
-                                  {daysUntil !== null && (
-                                    <span
-                                      className={`ml-2 ${
-                                        daysUntil < 0
-                                          ? "text-red-600 font-semibold"
-                                          : daysUntil < 7
-                                          ? "text-orange-600 font-semibold"
-                                          : ""
-                                      }`}
-                                    >
-                                      ({daysUntil < 0
-                                        ? `${Math.abs(daysUntil)} days overdue`
-                                        : `${daysUntil} days left`})
-                                    </span>
-                                  )}
-                                </span>
-                              </div>
-                            )}
+                            <div className="mt-2 space-y-1">
+                              {obj.deadline && (
+                                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                                  <Calendar className="h-4 w-4" />
+                                  <span>
+                                    Deadline: {new Date(obj.deadline).toLocaleDateString()}
+                                    {daysUntil !== null && (
+                                      <span
+                                        className={`ml-2 ${
+                                          daysUntil < 0
+                                            ? "text-red-600 font-semibold"
+                                            : daysUntil < 7
+                                            ? "text-orange-600 font-semibold"
+                                            : ""
+                                        }`}
+                                      >
+                                        ({daysUntil < 0
+                                          ? `${Math.abs(daysUntil)} days overdue`
+                                          : `${daysUntil} days left`})
+                                      </span>
+                                    )}
+                                  </span>
+                                </div>
+                              )}
+                              {obj.frequency && (
+                                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                                  <span>
+                                    Frequency: {obj.frequency.value}x/{obj.frequency.unit}
+                                    {obj.frequencyProgress && (
+                                      <span className="ml-2 text-primary font-semibold">
+                                        ({obj.frequencyProgress.current}/{obj.frequency.value})
+                                      </span>
+                                    )}
+                                  </span>
+                                </div>
+                              )}
+                            </div>
                           </div>
                         </div>
                         
@@ -853,6 +935,8 @@ export default function GameplanPage() {
           </div>
         )}
       </div>
+      <BottomNavbar />
+      <div className="h-20" /> {/* Spacer for bottom navbar */}
     </div>
   )
 }

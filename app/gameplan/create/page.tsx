@@ -8,10 +8,19 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { ArrowLeft, ArrowRight, Sparkles } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import { generateQuotes, generateEmojis } from "@/lib/gemini"
 import Image from "next/image"
+import Link from "next/link"
+import { BottomNavbar } from "@/components/navbar"
 
 interface GameplanData {
   year: number
@@ -24,6 +33,14 @@ interface GameplanData {
     text: string
     completed: boolean
     deadline?: string
+    frequency?: {
+      value: number
+      unit: 'day' | 'week' | 'month'
+    }
+    frequencyProgress?: {
+      current: number
+      periodStart: string
+    }
     subItems?: Array<{
       text: string
       completed: boolean
@@ -144,6 +161,8 @@ function CreateGameplanPageContent() {
       newObjectives[index] = { ...newObjectives[index], text: value }
     } else if (field === "deadline") {
       newObjectives[index] = { ...newObjectives[index], deadline: value }
+    } else if (field === "frequency") {
+      newObjectives[index] = { ...newObjectives[index], frequency: value }
     } else if (field === "subItems") {
       newObjectives[index] = { ...newObjectives[index], subItems: value }
     }
@@ -385,12 +404,54 @@ Health: ${data.health.filter(h => h.trim()).join(", ") || "Not specified"}
                     onChange={(e) => updateObjective(index, "text", e.target.value)}
                     placeholder="e.g., Going to gym consistently"
                   />
-                  <Input
-                    type="date"
-                    value={obj.deadline || ""}
-                    onChange={(e) => updateObjective(index, "deadline", e.target.value)}
-                    placeholder="Deadline (optional)"
-                  />
+                  <div className="grid grid-cols-2 gap-2">
+                    <Input
+                      type="date"
+                      value={obj.deadline || ""}
+                      onChange={(e) => updateObjective(index, "deadline", e.target.value)}
+                      placeholder="Deadline (optional)"
+                    />
+                    <div className="flex gap-2">
+                      <Input
+                        type="number"
+                        min="1"
+                        value={obj.frequency?.value || ""}
+                        onChange={(e) => {
+                          const val = parseInt(e.target.value)
+                          if (!isNaN(val) && val > 0) {
+                            updateObjective(index, "frequency", {
+                              value: val,
+                              unit: obj.frequency?.unit || "week"
+                            })
+                          } else if (e.target.value === "") {
+                            updateObjective(index, "frequency", undefined)
+                          }
+                        }}
+                        placeholder="Frequency"
+                        className="w-20"
+                      />
+                      <Select
+                        value={obj.frequency?.unit || ""}
+                        onValueChange={(value: 'day' | 'week' | 'month') => {
+                          if (obj.frequency?.value) {
+                            updateObjective(index, "frequency", {
+                              value: obj.frequency.value,
+                              unit: value
+                            })
+                          }
+                        }}
+                      >
+                        <SelectTrigger className="flex-1">
+                          <SelectValue placeholder="Unit" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="day">x/day</SelectItem>
+                          <SelectItem value="week">x/week</SelectItem>
+                          <SelectItem value="month">x/month</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
                   
                         {/* Sub-items */}
                         {obj.subItems && obj.subItems.length > 0 && (
@@ -712,16 +773,18 @@ Health: ${data.health.filter(h => h.trim()).join(", ") || "Not specified"}
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 py-8">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 py-8 pb-20">
       <div className="container mx-auto max-w-2xl px-4">
         <div className="mb-6 flex justify-center">
-          <Image
-            src="/logo.svg"
-            alt="Huddle Logo"
-            width={80}
-            height={80}
-            className="h-20 w-20"
-          />
+          <Link href="/dashboard">
+            <Image
+              src="/logo.svg"
+              alt="Huddle Logo"
+              width={80}
+              height={80}
+              className="h-20 w-20 cursor-pointer hover:opacity-80 transition-opacity"
+            />
+          </Link>
         </div>
         <Card>
           <CardHeader>
@@ -772,6 +835,7 @@ Health: ${data.health.filter(h => h.trim()).join(", ") || "Not specified"}
           </CardContent>
         </Card>
       </div>
+      <BottomNavbar />
     </div>
   )
 }

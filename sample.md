@@ -5,33 +5,33 @@
 Getting physically fit, excelling at work, growing investment portfolio by dollar value, stopping vaping, and starting to date
 
 **MY THINGS**
- * Family
- * Investing
- * Career
- * Cooking
- * Racing
- * Learning to play the piano
- * Watching podcasts
+ * Family, 
+ * Investing, 
+ * Career, 
+ * Cooking, 
+ * Racing, 
+ * Learning to play the piano, 
+ * Watching podcasts, 
  * Being knowledgeable about technology
 
 **IN**
-* Waking up earlier
- * Dating
- * Going to the gym regularly
- * Investing
- * Eat healthier
- * Continue to upgrade wardrobe
+* Waking up earlier, 
+* Dating, 
+* Going to the gym regularly, 
+* Investing, 
+* Eat healthier, 
+* Continue to upgrade wardrobe
 
 **OUT**
- * Being a perfectionist
- * Vaping
- * Sleeping in
- * Procrastinating
+ * Being a perfectionist, 
+ * Vaping, 
+ * Sleeping in, 
+ * Procrastinating, 
  * Holding things that are not used or worn
 
 **VALUES**
- * Loyalty
- * Curiosity
+ * Loyalty, 
+ * Curiosity, 
  * Family
 
 **OBJECTIVES**
