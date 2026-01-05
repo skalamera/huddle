@@ -153,7 +153,6 @@ export default function DashboardPage() {
         }
         
         // Generate emoji for current year theme
-        const currentYearGameplan = (data || []).find((gp: any) => gp.year === currentYear)
         if (currentYearGameplan?.year_of) {
           try {
             const emoji = await generateEmojiForText(currentYearGameplan.year_of)
