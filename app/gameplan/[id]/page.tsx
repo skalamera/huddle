@@ -11,6 +11,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Checkbox } from "@/components/ui/checkbox"
 import { ArrowLeft, Edit2, Save, X, Calendar, CheckCircle2, Circle } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
+import Image from "next/image"
 
 export const dynamic = 'force-dynamic'
 
@@ -183,10 +184,19 @@ export default function GameplanPage() {
       <div className="container mx-auto max-w-4xl px-4">
         {/* Header */}
         <div className="mb-6 flex items-center justify-between">
-          <Button variant="outline" onClick={() => router.push("/dashboard")}>
-            <ArrowLeft className="mr-2 h-4 w-4" />
-            Back to Dashboard
-          </Button>
+          <div className="flex items-center gap-3">
+            <Image
+              src="/logo.svg"
+              alt="Huddle Logo"
+              width={48}
+              height={48}
+              className="h-12 w-12"
+            />
+            <Button variant="outline" onClick={() => router.push("/dashboard")}>
+              <ArrowLeft className="mr-2 h-4 w-4" />
+              Back to Dashboard
+            </Button>
+          </div>
           <Button
             variant={editing ? "outline" : "default"}
             onClick={() => {

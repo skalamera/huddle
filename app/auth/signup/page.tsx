@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { useToast } from "@/hooks/use-toast"
+import Image from "next/image"
 
 export const dynamic = 'force-dynamic'
 
@@ -48,11 +49,23 @@ export default function SignupPage() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-slate-50 to-slate-100 p-4">
       <Card className="w-full max-w-md">
-        <CardHeader className="space-y-1">
-          <CardTitle className="text-3xl font-bold text-center">Huddle</CardTitle>
-          <CardDescription className="text-center">
-            Create your account
-          </CardDescription>
+        <CardHeader className="space-y-4">
+          <div className="flex justify-center">
+            <Image
+              src="/logo.svg"
+              alt="Huddle Logo"
+              width={120}
+              height={120}
+              className="h-24 w-24"
+              priority
+            />
+          </div>
+          <div className="space-y-1">
+            <CardTitle className="text-3xl font-bold text-center">Huddle</CardTitle>
+            <CardDescription className="text-center">
+              Create your account
+            </CardDescription>
+          </div>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSignup} className="space-y-4">

@@ -11,6 +11,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { ArrowLeft, ArrowRight, Sparkles } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import { generateQuotes } from "@/lib/gemini"
+import Image from "next/image"
 
 interface GameplanData {
   year: number
@@ -567,6 +568,15 @@ Health: ${data.health.join(", ")}
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 py-8">
       <div className="container mx-auto max-w-2xl px-4">
+        <div className="mb-6 flex justify-center">
+          <Image
+            src="/logo.svg"
+            alt="Huddle Logo"
+            width={80}
+            height={80}
+            className="h-20 w-20"
+          />
+        </div>
         <Card>
           <CardHeader>
             <CardTitle>Create {data.year} Gameplan</CardTitle>
