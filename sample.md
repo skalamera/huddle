@@ -69,7 +69,6 @@ How to play piano
 Racing, 
 Producing music, 
 Researching investment and technology, 
-Buy Car - $35,000
 
 **HEALTH**
 Gym, 
