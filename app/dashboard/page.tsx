@@ -39,11 +39,17 @@ export default function DashboardPage() {
         .order("year", { ascending: false })
 
       if (error) {
-        toast({
-          title: "Error",
-          description: error.message,
-          variant: "destructive",
-        })
+        console.error("Supabase error:", error)
+        // Don't show toast for schema cache errors - they're usually transient
+        if (!error.message.includes("schema cache")) {
+          toast({
+            title: "Error",
+            description: error.message,
+            variant: "destructive",
+          })
+        }
+        // Still set empty array so UI doesn't break
+        setGameplans([])
       } else {
         setGameplans(data || [])
         
