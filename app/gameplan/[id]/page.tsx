@@ -1043,19 +1043,25 @@ Health: ${(editData?.health || []).join(", ") || "Not specified"}
                   </CardHeader>
                   <CardContent>
                     <ul className="space-y-2">
-                      {gameplan.financial_investments.map((item, index) => (
-                        <li key={index} className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-2">
-                            <span className="text-xl">{getEmoji('financial_investments', typeof item === 'string' ? item : item.name)}</span>
-                            <span>{typeof item === 'string' ? item : item.name}</span>
-                          </div>
-                          {typeof item === 'object' && item.goalAmount && (
-                            <span className="text-sm font-semibold text-primary">
-                              Goal: ${item.goalAmount.toLocaleString()}
-                            </span>
-                          )}
-                        </li>
-                      ))}
+                      {gameplan.financial_investments.map((item, index) => {
+                        // Handle both string and object formats
+                        const itemName = typeof item === 'string' ? item : (item?.name || String(item))
+                        const goalAmount = typeof item === 'object' && item?.goalAmount ? item.goalAmount : null
+                        
+                        return (
+                          <li key={index} className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2">
+                              <span className="text-xl">{getEmoji('financial_investments', itemName)}</span>
+                              <span>{itemName}</span>
+                            </div>
+                            {goalAmount !== null && (
+                              <span className="text-sm font-semibold text-primary">
+                                Goal: {goalAmount.toLocaleString()}
+                              </span>
+                            )}
+                          </li>
+                        )
+                      })}
                     </ul>
                   </CardContent>
                 </Card>
