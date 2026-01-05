@@ -11,6 +11,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { useToast } from "@/hooks/use-toast"
 import Image from "next/image"
 import { mockGameplans, mockUserProfile } from "@/lib/mock-data"
+import { DemoOnboarding } from "@/components/demo-onboarding"
 
 export const dynamic = 'force-dynamic'
 
@@ -18,6 +19,7 @@ export default function LoginPage() {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [loading, setLoading] = useState(false)
+  const [showDemoOnboarding, setShowDemoOnboarding] = useState(false)
   const router = useRouter()
   const { toast } = useToast()
 
@@ -55,20 +57,33 @@ export default function LoginPage() {
         setLoading(false)
       }
 
-      async function handleDemoMode() {
-        // Store demo mode flag in sessionStorage
-        sessionStorage.setItem("demoMode", "true")
-        sessionStorage.setItem("demoGameplans", JSON.stringify(mockGameplans))
-        sessionStorage.setItem("demoUserProfile", JSON.stringify(mockUserProfile))
-        
-        // Create a mock session
-        await supabase.auth.setSession({
-          access_token: "demo-token",
-          refresh_token: "demo-refresh-token",
-        })
-        
-        router.push("/dashboard")
-      }
+          async function handleDemoMode() {
+            // Check if user has seen onboarding before
+            const hasSeenOnboarding = typeof window !== 'undefined' && localStorage.getItem("demoOnboardingSeen") === "true"
+            
+            // Store demo mode flag in sessionStorage
+            sessionStorage.setItem("demoMode", "true")
+            sessionStorage.setItem("demoGameplans", JSON.stringify(mockGameplans))
+            sessionStorage.setItem("demoUserProfile", JSON.stringify(mockUserProfile))
+            
+            // Create a mock session
+            await supabase.auth.setSession({
+              access_token: "demo-token",
+              refresh_token: "demo-refresh-token",
+            })
+            
+            // Show onboarding if user hasn't seen it
+            if (!hasSeenOnboarding) {
+              setShowDemoOnboarding(true)
+            } else {
+              router.push("/dashboard")
+            }
+          }
+
+          function handleOnboardingComplete() {
+            setShowDemoOnboarding(false)
+            router.push("/dashboard")
+          }
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-slate-50 via-purple-50/30 to-pink-50/30 p-4">
@@ -141,10 +156,22 @@ export default function LoginPage() {
                 Sign up
               </Link>
             </div>
-          </div>
-        </CardContent>
-      </Card>
-    </div>
-  )
-}
+              </div>
+            </CardContent>
+          </Card>
+          
+          {/* Demo Onboarding Modal */}
+          <DemoOnboarding
+            open={showDemoOnboarding}
+            onOpenChange={(open) => {
+              if (!open) {
+                handleOnboardingComplete()
+              } else {
+                setShowDemoOnboarding(open)
+              }
+            }}
+          />
+        </div>
+      )
+    }
 
