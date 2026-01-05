@@ -84,7 +84,9 @@ export default function DashboardPage() {
           .flatMap(gp => {
             // Handle both string arrays and potential object arrays
             const quotes = gp.helpful_quotes || []
-            return quotes.map(q => typeof q === 'string' ? q : String(q)).filter(q => q && q.trim().length > 0)
+            return quotes
+              .map((q: any) => typeof q === 'string' ? q : String(q))
+              .filter((q: string) => q && q.trim().length > 0)
           })
         
         if (allQuotes.length > 0) {
