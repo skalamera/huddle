@@ -107,6 +107,37 @@ function CreateGameplanPageContent() {
     setTempInputs({ ...tempInputs, [field]: newArray.length > 0 ? newArray : [""] })
   }
 
+  function handlePaste(field: keyof typeof tempInputs, e: React.ClipboardEvent<HTMLInputElement | HTMLTextAreaElement>) {
+    e.preventDefault()
+    const pastedText = e.clipboardData.getData('text')
+    
+    // Check if the pasted text contains commas
+    if (pastedText.includes(',')) {
+      // Split by comma and clean up each value
+      const parsedValues = pastedText
+        .split(',')
+        .map(item => item.trim())
+        .filter(item => item.length > 0)
+      
+      if (parsedValues.length > 0) {
+        // Replace current inputs with parsed values
+        setTempInputs({ ...tempInputs, [field]: parsedValues })
+        toast({
+          title: "Pasted",
+          description: `Added ${parsedValues.length} item${parsedValues.length > 1 ? 's' : ''} from comma-separated values.`,
+        })
+      }
+    } else {
+      // If no commas, just paste normally into the current field
+      const target = e.currentTarget as HTMLInputElement | HTMLTextAreaElement
+      const start = target.selectionStart || 0
+      const end = target.selectionEnd || 0
+      const currentValue = tempInputs[field][0] || ""
+      const newValue = currentValue.substring(0, start) + pastedText + currentValue.substring(end)
+      updateArrayField(field, 0, newValue)
+    }
+  }
+
   function updateObjective(index: number, field: string, value: any) {
     const newObjectives = [...data.objectives]
     if (field === "text") {
@@ -350,11 +381,13 @@ Health: ${data.health.filter(h => h.trim()).join(", ") || "Not specified"}
         return (
           <div className="space-y-4">
             <Label>MY THINGS</Label>
+            <p className="text-sm text-muted-foreground">Tip: Paste comma-separated values to add multiple items at once</p>
             {tempInputs.my_things.map((item, index) => (
               <div key={index} className="flex gap-2">
                 <Input
                   value={item}
                   onChange={(e) => updateArrayField("my_things", index, e.target.value)}
+                  onPaste={(e) => index === 0 && handlePaste("my_things", e)}
                   placeholder="e.g., Family, Investing, Career"
                 />
                 {tempInputs.my_things.length > 1 && (
@@ -379,11 +412,13 @@ Health: ${data.health.filter(h => h.trim()).join(", ") || "Not specified"}
           <div className="space-y-6">
             <div className="space-y-4">
               <Label>IN</Label>
+              <p className="text-sm text-muted-foreground">Tip: Paste comma-separated values to add multiple items at once</p>
               {tempInputs.things_in.map((item, index) => (
                 <div key={index} className="flex gap-2">
                   <Input
                     value={item}
                     onChange={(e) => updateArrayField("things_in", index, e.target.value)}
+                    onPaste={(e) => index === 0 && handlePaste("things_in", e)}
                     placeholder="e.g., Waking up earlier, Dating"
                   />
                   {tempInputs.things_in.length > 1 && (
@@ -404,11 +439,13 @@ Health: ${data.health.filter(h => h.trim()).join(", ") || "Not specified"}
 
             <div className="space-y-4">
               <Label>OUT</Label>
+              <p className="text-sm text-muted-foreground">Tip: Paste comma-separated values to add multiple items at once</p>
               {tempInputs.things_out.map((item, index) => (
                 <div key={index} className="flex gap-2">
                   <Input
                     value={item}
                     onChange={(e) => updateArrayField("things_out", index, e.target.value)}
+                    onPaste={(e) => index === 0 && handlePaste("things_out", e)}
                     placeholder="e.g., Being a perfectionist, Vaping"
                   />
                   {tempInputs.things_out.length > 1 && (
@@ -433,11 +470,13 @@ Health: ${data.health.filter(h => h.trim()).join(", ") || "Not specified"}
         return (
           <div className="space-y-4">
             <Label>VALUES</Label>
+            <p className="text-sm text-muted-foreground">Tip: Paste comma-separated values to add multiple items at once</p>
             {tempInputs.values.map((item, index) => (
               <div key={index} className="flex gap-2">
                 <Input
                   value={item}
                   onChange={(e) => updateArrayField("values", index, e.target.value)}
+                  onPaste={(e) => index === 0 && handlePaste("values", e)}
                   placeholder="e.g., Loyalty, Curiosity, Family"
                 />
                 {tempInputs.values.length > 1 && (
@@ -461,6 +500,7 @@ Health: ${data.health.filter(h => h.trim()).join(", ") || "Not specified"}
         return (
           <div className="space-y-4">
             <Label>FINANCIAL INVESTMENTS</Label>
+            <p className="text-sm text-muted-foreground">Tip: Paste comma-separated values to add multiple items at once</p>
             {tempInputs.financial_investments.map((item, index) => (
               <div key={index} className="flex gap-2">
                 <Input
@@ -468,6 +508,7 @@ Health: ${data.health.filter(h => h.trim()).join(", ") || "Not specified"}
                   onChange={(e) =>
                     updateArrayField("financial_investments", index, e.target.value)
                   }
+                  onPaste={(e) => index === 0 && handlePaste("financial_investments", e)}
                   placeholder="e.g., Equities, Index funds, BTC"
                 />
                 {tempInputs.financial_investments.length > 1 && (
@@ -495,11 +536,13 @@ Health: ${data.health.filter(h => h.trim()).join(", ") || "Not specified"}
         return (
           <div className="space-y-4">
             <Label>HOBBIES</Label>
+            <p className="text-sm text-muted-foreground">Tip: Paste comma-separated values to add multiple items at once</p>
             {tempInputs.hobbies.map((item, index) => (
               <div key={index} className="flex gap-2">
                 <Input
                   value={item}
                   onChange={(e) => updateArrayField("hobbies", index, e.target.value)}
+                  onPaste={(e) => index === 0 && handlePaste("hobbies", e)}
                   placeholder="e.g., Racing, Producing music"
                 />
                 {tempInputs.hobbies.length > 1 && (
@@ -523,11 +566,13 @@ Health: ${data.health.filter(h => h.trim()).join(", ") || "Not specified"}
         return (
           <div className="space-y-4">
             <Label>HEALTH</Label>
+            <p className="text-sm text-muted-foreground">Tip: Paste comma-separated values to add multiple items at once</p>
             {tempInputs.health.map((item, index) => (
               <div key={index} className="flex gap-2">
                 <Input
                   value={item}
                   onChange={(e) => updateArrayField("health", index, e.target.value)}
+                  onPaste={(e) => index === 0 && handlePaste("health", e)}
                   placeholder="e.g., Gym, Better diet, Stop vaping"
                 />
                 {tempInputs.health.length > 1 && (
@@ -562,11 +607,13 @@ Health: ${data.health.filter(h => h.trim()).join(", ") || "Not specified"}
                 {generatingQuotes ? "Generating..." : "Generate AI Quotes"}
               </Button>
             </div>
+            <p className="text-sm text-muted-foreground">Tip: Paste comma-separated values to add multiple quotes at once</p>
             {tempInputs.helpful_quotes.map((quote, index) => (
               <div key={index} className="flex gap-2">
                 <Textarea
                   value={quote}
                   onChange={(e) => updateArrayField("helpful_quotes", index, e.target.value)}
+                  onPaste={(e) => index === 0 && handlePaste("helpful_quotes", e)}
                   placeholder="e.g., Progress over perfection"
                   rows={2}
                 />
