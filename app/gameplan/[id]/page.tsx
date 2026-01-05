@@ -247,6 +247,51 @@ export default function GameplanPage() {
 
     setLoading(true)
     
+    // Filter out empty items before saving
+    const cleanedData = {
+      ...editData,
+      my_things: (editData.my_things || []).filter((t: string) => t.trim()),
+      things_in: (editData.things_in || []).filter((t: string) => t.trim()),
+      things_out: (editData.things_out || []).filter((t: string) => t.trim()),
+      values: (editData.values || []).filter((v: string) => v.trim()),
+      hobbies: (editData.hobbies || []).filter((h: string) => h.trim()),
+      health: (editData.health || []).filter((h: string) => h.trim()),
+      helpful_quotes: (editData.helpful_quotes || []).filter((q: string) => q.trim()),
+      financial_investments: (editData.financial_investments || []).filter((f: any) => {
+        const name = typeof f === 'string' ? f : f?.name
+        return name && name.trim()
+      }),
+    }
+    
+    // Regenerate emojis for all sections
+    const emojiMap: Record<string, Record<string, string>> = {}
+    const sections = [
+      { key: 'my_things', items: cleanedData.my_things || [] },
+      { key: 'things_in', items: cleanedData.things_in || [] },
+      { key: 'things_out', items: cleanedData.things_out || [] },
+      { key: 'values', items: cleanedData.values || [] },
+      { key: 'financial_investments', items: (cleanedData.financial_investments || []).map((item: any) => typeof item === 'string' ? item : item.name) },
+      { key: 'hobbies', items: cleanedData.hobbies || [] },
+      { key: 'health', items: cleanedData.health || [] },
+    ]
+
+    try {
+      for (const section of sections) {
+        if (section.items.length > 0) {
+          const sectionEmojis = await generateEmojis(section.items)
+          emojiMap[section.key] = sectionEmojis
+        }
+      }
+      setEmojis(emojiMap)
+    } catch (error) {
+      console.error("Error generating emojis:", error)
+      toast({
+        title: "Warning",
+        description: "Failed to regenerate some emojis, but gameplan will still be saved.",
+        variant: "default",
+      })
+    }
+    
     const isDemoMode = typeof window !== 'undefined' && sessionStorage.getItem("demoMode") === "true"
     
     if (isDemoMode) {
@@ -254,11 +299,11 @@ export default function GameplanPage() {
       const storedGameplans = sessionStorage.getItem("demoGameplans")
       if (storedGameplans) {
         const gameplans = JSON.parse(storedGameplans)
-        const index = gameplans.findIndex((gp: any) => gp.id === editData.id)
+        const index = gameplans.findIndex((gp: any) => gp.id === cleanedData.id)
         if (index !== -1) {
-          gameplans[index] = { ...editData, emojis }
+          gameplans[index] = { ...cleanedData, emojis: emojiMap }
           sessionStorage.setItem("demoGameplans", JSON.stringify(gameplans))
-          setGameplan(editData)
+          setGameplan({ ...cleanedData, emojis: emojiMap })
           setEditing(false)
           toast({
             title: "Success",
@@ -273,19 +318,19 @@ export default function GameplanPage() {
     const { error } = await supabase
       .from("gameplans")
       .update({
-        year_of: editData.year_of,
-        my_things: editData.my_things,
-        things_in: editData.things_in,
-        things_out: editData.things_out,
-        values: editData.values,
-        objectives: editData.objectives,
-        financial_investments: editData.financial_investments,
-        hobbies: editData.hobbies,
-        health: editData.health,
-        helpful_quotes: editData.helpful_quotes,
-        emojis: emojis,
+        year_of: cleanedData.year_of,
+        my_things: cleanedData.my_things,
+        things_in: cleanedData.things_in,
+        things_out: cleanedData.things_out,
+        values: cleanedData.values,
+        objectives: cleanedData.objectives,
+        financial_investments: cleanedData.financial_investments,
+        hobbies: cleanedData.hobbies,
+        health: cleanedData.health,
+        helpful_quotes: cleanedData.helpful_quotes,
+        emojis: emojiMap,
       })
-      .eq("id", editData.id)
+      .eq("id", cleanedData.id)
 
     if (error) {
       toast({
@@ -294,7 +339,7 @@ export default function GameplanPage() {
         variant: "destructive",
       })
     } else {
-      setGameplan(editData)
+      setGameplan({ ...cleanedData, emojis: emojiMap })
       setEditing(false)
       toast({
         title: "Success",
@@ -624,64 +669,252 @@ export default function GameplanPage() {
                   </Button>
                 </div>
 
-                <div className="space-y-2">
+                <div className="space-y-4">
                   <Label>MY THINGS</Label>
                   {(editData?.my_things || []).map((item, index) => (
-                    <Input
-                      key={index}
-                      value={item}
-                      onChange={(e) => {
-                        const newThings = [...(editData?.my_things || [])]
-                        newThings[index] = e.target.value
-                        setEditData({ ...editData!, my_things: newThings })
-                      }}
-                    />
+                    <div key={index} className="flex gap-2">
+                      <Input
+                        value={item}
+                        onChange={(e) => {
+                          const newThings = [...(editData?.my_things || [])]
+                          newThings[index] = e.target.value
+                          setEditData({ ...editData!, my_things: newThings })
+                        }}
+                        placeholder="e.g., Family, Investing, Career"
+                      />
+                      {(editData?.my_things || []).length > 1 && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => {
+                            const newThings = (editData?.my_things || []).filter((_, i) => i !== index)
+                            setEditData({ ...editData!, my_things: newThings.length > 0 ? newThings : [""] })
+                          }}
+                        >
+                          Remove
+                        </Button>
+                      )}
+                    </div>
                   ))}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      setEditData({
+                        ...editData!,
+                        my_things: [...(editData?.my_things || []), ""],
+                      })
+                    }}
+                  >
+                    Add Item
+                  </Button>
                 </div>
 
-                <div className="space-y-2">
+                <div className="space-y-4">
                   <Label>IN</Label>
                   {(editData?.things_in || []).map((item, index) => (
-                    <Input
-                      key={index}
-                      value={item}
-                      onChange={(e) => {
-                        const newIn = [...(editData?.things_in || [])]
-                        newIn[index] = e.target.value
-                        setEditData({ ...editData!, things_in: newIn })
-                      }}
-                    />
+                    <div key={index} className="flex gap-2">
+                      <Input
+                        value={item}
+                        onChange={(e) => {
+                          const newIn = [...(editData?.things_in || [])]
+                          newIn[index] = e.target.value
+                          setEditData({ ...editData!, things_in: newIn })
+                        }}
+                        placeholder="e.g., Waking up earlier, Dating"
+                      />
+                      {(editData?.things_in || []).length > 1 && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => {
+                            const newIn = (editData?.things_in || []).filter((_, i) => i !== index)
+                            setEditData({ ...editData!, things_in: newIn.length > 0 ? newIn : [""] })
+                          }}
+                        >
+                          Remove
+                        </Button>
+                      )}
+                    </div>
                   ))}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      setEditData({
+                        ...editData!,
+                        things_in: [...(editData?.things_in || []), ""],
+                      })
+                    }}
+                  >
+                    Add Item
+                  </Button>
                 </div>
 
-                <div className="space-y-2">
+                <div className="space-y-4">
                   <Label>OUT</Label>
                   {(editData?.things_out || []).map((item, index) => (
-                    <Input
-                      key={index}
-                      value={item}
-                      onChange={(e) => {
-                        const newOut = [...(editData?.things_out || [])]
-                        newOut[index] = e.target.value
-                        setEditData({ ...editData!, things_out: newOut })
-                      }}
-                    />
+                    <div key={index} className="flex gap-2">
+                      <Input
+                        value={item}
+                        onChange={(e) => {
+                          const newOut = [...(editData?.things_out || [])]
+                          newOut[index] = e.target.value
+                          setEditData({ ...editData!, things_out: newOut })
+                        }}
+                        placeholder="e.g., Being a perfectionist, Vaping"
+                      />
+                      {(editData?.things_out || []).length > 1 && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => {
+                            const newOut = (editData?.things_out || []).filter((_, i) => i !== index)
+                            setEditData({ ...editData!, things_out: newOut.length > 0 ? newOut : [""] })
+                          }}
+                        >
+                          Remove
+                        </Button>
+                      )}
+                    </div>
                   ))}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      setEditData({
+                        ...editData!,
+                        things_out: [...(editData?.things_out || []), ""],
+                      })
+                    }}
+                  >
+                    Add Item
+                  </Button>
                 </div>
 
-                <div className="space-y-2">
+                <div className="space-y-4">
                   <Label>VALUES</Label>
                   {(editData?.values || []).map((item, index) => (
-                    <Input
-                      key={index}
-                      value={item}
-                      onChange={(e) => {
-                        const newValues = [...(editData?.values || [])]
-                        newValues[index] = e.target.value
-                        setEditData({ ...editData!, values: newValues })
-                      }}
-                    />
+                    <div key={index} className="flex gap-2">
+                      <Input
+                        value={item}
+                        onChange={(e) => {
+                          const newValues = [...(editData?.values || [])]
+                          newValues[index] = e.target.value
+                          setEditData({ ...editData!, values: newValues })
+                        }}
+                        placeholder="e.g., Loyalty, Curiosity, Family"
+                      />
+                      {(editData?.values || []).length > 1 && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => {
+                            const newValues = (editData?.values || []).filter((_, i) => i !== index)
+                            setEditData({ ...editData!, values: newValues.length > 0 ? newValues : [""] })
+                          }}
+                        >
+                          Remove
+                        </Button>
+                      )}
+                    </div>
                   ))}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      setEditData({
+                        ...editData!,
+                        values: [...(editData?.values || []), ""],
+                      })
+                    }}
+                  >
+                    Add Value
+                  </Button>
+                </div>
+
+                {/* Hobbies */}
+                <div className="space-y-4">
+                  <Label>HOBBIES</Label>
+                  {(editData?.hobbies || []).map((item, index) => (
+                    <div key={index} className="flex gap-2">
+                      <Input
+                        value={item}
+                        onChange={(e) => {
+                          const newHobbies = [...(editData?.hobbies || [])]
+                          newHobbies[index] = e.target.value
+                          setEditData({ ...editData!, hobbies: newHobbies })
+                        }}
+                        placeholder="e.g., Photography, Playing guitar"
+                      />
+                      {(editData?.hobbies || []).length > 1 && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => {
+                            const newHobbies = (editData?.hobbies || []).filter((_, i) => i !== index)
+                            setEditData({ ...editData!, hobbies: newHobbies.length > 0 ? newHobbies : [""] })
+                          }}
+                        >
+                          Remove
+                        </Button>
+                      )}
+                    </div>
+                  ))}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      setEditData({
+                        ...editData!,
+                        hobbies: [...(editData?.hobbies || []), ""],
+                      })
+                    }}
+                  >
+                    Add Hobby
+                  </Button>
+                </div>
+
+                {/* Health */}
+                <div className="space-y-4">
+                  <Label>HEALTH</Label>
+                  {(editData?.health || []).map((item, index) => (
+                    <div key={index} className="flex gap-2">
+                      <Input
+                        value={item}
+                        onChange={(e) => {
+                          const newHealth = [...(editData?.health || [])]
+                          newHealth[index] = e.target.value
+                          setEditData({ ...editData!, health: newHealth })
+                        }}
+                        placeholder="e.g., Gym, Better diet, Stop vaping"
+                      />
+                      {(editData?.health || []).length > 1 && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => {
+                            const newHealth = (editData?.health || []).filter((_, i) => i !== index)
+                            setEditData({ ...editData!, health: newHealth.length > 0 ? newHealth : [""] })
+                          }}
+                        >
+                          Remove
+                        </Button>
+                      )}
+                    </div>
+                  ))}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      setEditData({
+                        ...editData!,
+                        health: [...(editData?.health || []), ""],
+                      })
+                    }}
+                  >
+                    Add Health Goal
+                  </Button>
                 </div>
 
                 {/* Financial Investments */}
