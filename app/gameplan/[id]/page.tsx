@@ -423,13 +423,13 @@ export default function GameplanPage() {
         {/* Header */}
         <div className="mb-6 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <Image
-              src="/logo.svg"
-              alt="Huddle Logo"
-              width={48}
-              height={48}
-              className="h-12 w-12"
-            />
+                <Image
+                  src="/icon.svg"
+                  alt="Huddle Logo"
+                  width={48}
+                  height={48}
+                  className="h-12 w-12"
+                />
             <Button variant="outline" onClick={() => router.push("/dashboard")}>
               <ArrowLeft className="mr-2 h-4 w-4" />
               Back to Dashboard

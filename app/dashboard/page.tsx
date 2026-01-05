@@ -206,7 +206,7 @@ export default function DashboardPage() {
         <div className="mb-8 flex items-center justify-between">
           <div className="flex items-center gap-4">
             <Image
-              src="/logo.svg"
+              src="/icon.svg"
               alt="Huddle Logo"
               width={64}
               height={64}

@@ -28,7 +28,7 @@ const slides = [
       <div className="space-y-4 text-center">
         <div className="flex justify-center mb-6">
           <Image
-            src="/logo.svg"
+            src="/icon.svg"
             alt="Huddle Logo"
             width={120}
             height={120}

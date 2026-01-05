@@ -81,7 +81,7 @@ export default function CallbackPage() {
         <div className="text-center space-y-4">
           <div className="flex justify-center">
             <Image
-              src="/logo.svg"
+              src="/icon.svg"
               alt="Huddle Logo"
               width={80}
               height={80}

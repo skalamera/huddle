@@ -91,7 +91,7 @@ export default function LoginPage() {
         <CardHeader className="space-y-4">
           <div className="flex justify-center">
             <Image
-              src="/logo.svg"
+              src="/icon.svg"
               alt="Huddle Logo"
               width={120}
               height={120}
