@@ -9,9 +9,10 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
-import { ArrowLeft, Edit2, Save, X, Calendar, CheckCircle2, Circle } from "lucide-react"
+import { ArrowLeft, Edit2, Save, X, Calendar } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import Image from "next/image"
+import { generateEmojis } from "@/lib/gemini"
 
 export const dynamic = 'force-dynamic'
 
@@ -38,6 +39,7 @@ interface Gameplan {
   hobbies?: string[]
   health?: string[]
   helpful_quotes?: string[]
+  emojis?: Record<string, Record<string, string>>
 }
 
 export default function GameplanPage() {
@@ -48,6 +50,7 @@ export default function GameplanPage() {
   const [loading, setLoading] = useState(true)
   const [editing, setEditing] = useState(false)
   const [editData, setEditData] = useState<Gameplan | null>(null)
+  const [emojis, setEmojis] = useState<Record<string, Record<string, string>>>({})
 
   useEffect(() => {
     async function loadGameplan() {
@@ -73,6 +76,14 @@ export default function GameplanPage() {
       } else {
         setGameplan(data)
         setEditData(data)
+        
+        // Load or generate emojis
+        if (data.emojis) {
+          setEmojis(data.emojis)
+        } else {
+          // Generate emojis if not stored
+          generateEmojisForGameplan(data)
+        }
       }
 
       setLoading(false)
@@ -165,6 +176,46 @@ export default function GameplanPage() {
     const diffTime = deadlineDate.getTime() - today.getTime()
     const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24))
     return diffDays
+  }
+
+  async function generateEmojisForGameplan(gp: Gameplan) {
+    try {
+      const emojiMap: Record<string, Record<string, string>> = {}
+      
+      // Generate emojis for each section
+      const sections = [
+        { key: 'my_things', items: gp.my_things || [] },
+        { key: 'things_in', items: gp.things_in || [] },
+        { key: 'things_out', items: gp.things_out || [] },
+        { key: 'values', items: gp.values || [] },
+        { key: 'financial_investments', items: gp.financial_investments || [] },
+        { key: 'hobbies', items: gp.hobbies || [] },
+        { key: 'health', items: gp.health || [] },
+      ]
+
+      for (const section of sections) {
+        if (section.items.length > 0) {
+          const sectionEmojis = await generateEmojis(section.items)
+          emojiMap[section.key] = sectionEmojis
+        }
+      }
+
+      setEmojis(emojiMap)
+      
+      // Save emojis to database
+      if (gp.id) {
+        await supabase
+          .from("gameplans")
+          .update({ emojis: emojiMap })
+          .eq("id", gp.id)
+      }
+    } catch (error) {
+      console.error("Error generating emojis:", error)
+    }
+  }
+
+  function getEmoji(section: string, item: string): string {
+    return emojis[section]?.[item] || "•"
   }
 
   if (loading && !gameplan) {
@@ -338,77 +389,7 @@ export default function GameplanPage() {
           </div>
         ) : (
           <div className="space-y-6">
-            {/* My Things */}
-            {gameplan.my_things && gameplan.my_things.length > 0 && (
-              <Card>
-                <CardHeader>
-                  <CardTitle>MY THINGS</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <ul className="list-disc space-y-1 pl-5">
-                    {gameplan.my_things.map((thing, index) => (
-                      <li key={index}>{thing}</li>
-                    ))}
-                  </ul>
-                </CardContent>
-              </Card>
-            )}
-
-            {/* In & Out */}
-            <div className="grid gap-4 md:grid-cols-2">
-              {gameplan.things_in && gameplan.things_in.length > 0 && (
-                <Card className="border-green-200 bg-green-50/50">
-                  <CardHeader>
-                    <CardTitle className="text-green-700">IN</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <ul className="list-disc space-y-1 pl-5">
-                      {gameplan.things_in.map((item, index) => (
-                        <li key={index}>{item}</li>
-                      ))}
-                    </ul>
-                  </CardContent>
-                </Card>
-              )}
-
-              {gameplan.things_out && gameplan.things_out.length > 0 && (
-                <Card className="border-red-200 bg-red-50/50">
-                  <CardHeader>
-                    <CardTitle className="text-red-700">OUT</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <ul className="list-disc space-y-1 pl-5">
-                      {gameplan.things_out.map((item, index) => (
-                        <li key={index}>{item}</li>
-                      ))}
-                    </ul>
-                  </CardContent>
-                </Card>
-              )}
-            </div>
-
-            {/* Values */}
-            {gameplan.values && gameplan.values.length > 0 && (
-              <Card>
-                <CardHeader>
-                  <CardTitle>VALUES</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="flex flex-wrap gap-2">
-                    {gameplan.values.map((value, index) => (
-                      <span
-                        key={index}
-                        className="rounded-full bg-primary/10 px-4 py-2 text-sm font-medium"
-                      >
-                        {value}
-                      </span>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
-            )}
-
-            {/* Objectives with Progress Tracking */}
+            {/* Objectives with Progress Tracking - MOVED TO TOP */}
             {gameplan.objectives && gameplan.objectives.length > 0 && (
               <Card>
                 <CardHeader>
@@ -430,20 +411,13 @@ export default function GameplanPage() {
                           className="mt-1"
                         />
                         <div className="flex-1">
-                          <div className="flex items-center gap-2">
-                            {obj.completed ? (
-                              <CheckCircle2 className="h-5 w-5 text-green-600" />
-                            ) : (
-                              <Circle className="h-5 w-5 text-muted-foreground" />
-                            )}
-                            <p
-                              className={`flex-1 ${
-                                obj.completed ? "line-through text-muted-foreground" : ""
-                              }`}
-                            >
-                              {obj.text}
-                            </p>
-                          </div>
+                          <p
+                            className={`flex-1 ${
+                              obj.completed ? "line-through text-muted-foreground" : ""
+                            }`}
+                          >
+                            {obj.text}
+                          </p>
                           {obj.deadline && (
                             <div className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
                               <Calendar className="h-4 w-4" />
@@ -475,6 +449,86 @@ export default function GameplanPage() {
               </Card>
             )}
 
+            {/* My Things */}
+            {gameplan.my_things && gameplan.my_things.length > 0 && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>MY THINGS</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <ul className="space-y-1">
+                    {gameplan.my_things.map((thing, index) => (
+                      <li key={index} className="flex items-center gap-2">
+                        <span className="text-xl">{getEmoji('my_things', thing)}</span>
+                        <span>{thing}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* In & Out */}
+            <div className="grid gap-4 md:grid-cols-2">
+              {gameplan.things_in && gameplan.things_in.length > 0 && (
+                <Card className="border-green-200 bg-green-50/50">
+                  <CardHeader>
+                    <CardTitle className="text-green-700">IN</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <ul className="space-y-1">
+                      {gameplan.things_in.map((item, index) => (
+                        <li key={index} className="flex items-center gap-2">
+                          <span className="text-xl">{getEmoji('things_in', item)}</span>
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </CardContent>
+                </Card>
+              )}
+
+              {gameplan.things_out && gameplan.things_out.length > 0 && (
+                <Card className="border-red-200 bg-red-50/50">
+                  <CardHeader>
+                    <CardTitle className="text-red-700">OUT</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <ul className="space-y-1">
+                      {gameplan.things_out.map((item, index) => (
+                        <li key={index} className="flex items-center gap-2">
+                          <span className="text-xl">{getEmoji('things_out', item)}</span>
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </CardContent>
+                </Card>
+              )}
+            </div>
+
+            {/* Values */}
+            {gameplan.values && gameplan.values.length > 0 && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>VALUES</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex flex-wrap gap-2">
+                    {gameplan.values.map((value, index) => (
+                      <span
+                        key={index}
+                        className="rounded-full bg-primary/10 px-4 py-2 text-sm font-medium flex items-center gap-2"
+                      >
+                        <span>{getEmoji('values', value)}</span>
+                        <span>{value}</span>
+                      </span>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
             {/* Financial Investments */}
             {gameplan.financial_investments &&
               gameplan.financial_investments.length > 0 && (
@@ -483,9 +537,12 @@ export default function GameplanPage() {
                     <CardTitle>FINANCIAL INVESTMENTS</CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <ul className="list-disc space-y-1 pl-5">
+                    <ul className="space-y-1">
                       {gameplan.financial_investments.map((item, index) => (
-                        <li key={index}>{item}</li>
+                        <li key={index} className="flex items-center gap-2">
+                          <span className="text-xl">{getEmoji('financial_investments', item)}</span>
+                          <span>{item}</span>
+                        </li>
                       ))}
                     </ul>
                   </CardContent>
@@ -499,9 +556,12 @@ export default function GameplanPage() {
                   <CardTitle>HOBBIES</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <ul className="list-disc space-y-1 pl-5">
+                  <ul className="space-y-1">
                     {gameplan.hobbies.map((hobby, index) => (
-                      <li key={index}>{hobby}</li>
+                      <li key={index} className="flex items-center gap-2">
+                        <span className="text-xl">{getEmoji('hobbies', hobby)}</span>
+                        <span>{hobby}</span>
+                      </li>
                     ))}
                   </ul>
                 </CardContent>
@@ -515,9 +575,12 @@ export default function GameplanPage() {
                   <CardTitle>HEALTH</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <ul className="list-disc space-y-1 pl-5">
+                  <ul className="space-y-1">
                     {gameplan.health.map((item, index) => (
-                      <li key={index}>{item}</li>
+                      <li key={index} className="flex items-center gap-2">
+                        <span className="text-xl">{getEmoji('health', item)}</span>
+                        <span>{item}</span>
+                      </li>
                     ))}
                   </ul>
                 </CardContent>

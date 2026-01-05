@@ -10,7 +10,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { ArrowLeft, ArrowRight, Sparkles } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
-import { generateQuotes } from "@/lib/gemini"
+import { generateQuotes, generateEmojis } from "@/lib/gemini"
 import Image from "next/image"
 
 interface GameplanData {
@@ -37,10 +37,10 @@ interface GameplanData {
 
 const STEPS = [
   "Year & Theme",
+  "Objectives",
   "My Things",
   "In & Out",
   "Values",
-  "Objectives",
   "Financial Investments",
   "Hobbies",
   "Health",
@@ -133,19 +133,21 @@ function CreateGameplanPageContent() {
     })
   }
 
-  async function handleNext() {
+  async   function handleNext() {
     // Save current step data
     if (currentStep === 0) {
       // Year & Theme - already saved
     } else if (currentStep === 1) {
-      setData({ ...data, my_things: tempInputs.my_things.filter((t) => t.trim()) })
+      // Objectives - already saved
     } else if (currentStep === 2) {
+      setData({ ...data, my_things: tempInputs.my_things.filter((t) => t.trim()) })
+    } else if (currentStep === 3) {
       setData({
         ...data,
         things_in: tempInputs.things_in.filter((t) => t.trim()),
         things_out: tempInputs.things_out.filter((t) => t.trim()),
       })
-    } else if (currentStep === 3) {
+    } else if (currentStep === 4) {
       setData({ ...data, values: tempInputs.values.filter((v) => v.trim()) })
     } else if (currentStep === 5) {
       setData({
@@ -175,30 +177,35 @@ function CreateGameplanPageContent() {
     try {
       const context = `
 Year: ${data.year}
-Year Theme: ${data.year_of}
-My Things: ${data.my_things.join(", ")}
-Things In: ${data.things_in.join(", ")}
-Things Out: ${data.things_out.join(", ")}
-Values: ${data.values.join(", ")}
-Objectives: ${data.objectives.map((o) => o.text).join(", ")}
-Financial Investments: ${data.financial_investments.join(", ")}
-Hobbies: ${data.hobbies.join(", ")}
-Health: ${data.health.join(", ")}
+Year Theme: ${data.year_of || "Not specified"}
+My Things: ${data.my_things.filter(t => t.trim()).join(", ") || "Not specified"}
+Things In: ${data.things_in.filter(t => t.trim()).join(", ") || "Not specified"}
+Things Out: ${data.things_out.filter(t => t.trim()).join(", ") || "Not specified"}
+Values: ${data.values.filter(v => v.trim()).join(", ") || "Not specified"}
+Objectives: ${data.objectives.filter(o => o.text.trim()).map((o) => o.text).join(", ") || "Not specified"}
+Financial Investments: ${data.financial_investments.filter(f => f.trim()).join(", ") || "Not specified"}
+Hobbies: ${data.hobbies.filter(h => h.trim()).join(", ") || "Not specified"}
+Health: ${data.health.filter(h => h.trim()).join(", ") || "Not specified"}
 `
 
       const quotes = await generateQuotes(context)
-      setTempInputs({
-        ...tempInputs,
-        helpful_quotes: quotes.length > 0 ? quotes : tempInputs.helpful_quotes,
-      })
-      toast({
-        title: "Success",
-        description: "AI quotes generated! Review and edit as needed.",
-      })
+      if (quotes && quotes.length > 0) {
+        setTempInputs({
+          ...tempInputs,
+          helpful_quotes: quotes,
+        })
+        toast({
+          title: "Success",
+          description: "AI quotes generated! Review and edit as needed.",
+        })
+      } else {
+        throw new Error("No quotes generated")
+      }
     } catch (error) {
+      console.error("Quote generation error:", error)
       toast({
         title: "Error",
-        description: "Failed to generate quotes. Please try again.",
+        description: error instanceof Error ? error.message : "Failed to generate quotes. Please try again.",
         variant: "destructive",
       })
     }
@@ -220,6 +227,29 @@ Health: ${data.health.join(", ")}
       return
     }
 
+    // Generate emojis for all sections
+    const emojiMap: Record<string, Record<string, string>> = {}
+    const sections = [
+      { key: 'my_things', items: finalData.my_things.filter(t => t.trim()) },
+      { key: 'things_in', items: finalData.things_in.filter(t => t.trim()) },
+      { key: 'things_out', items: finalData.things_out.filter(t => t.trim()) },
+      { key: 'values', items: finalData.values.filter(v => v.trim()) },
+      { key: 'financial_investments', items: finalData.financial_investments.filter(f => f.trim()) },
+      { key: 'hobbies', items: finalData.hobbies.filter(h => h.trim()) },
+      { key: 'health', items: finalData.health.filter(h => h.trim()) },
+    ]
+
+    for (const section of sections) {
+      if (section.items.length > 0) {
+        try {
+          const sectionEmojis = await generateEmojis(section.items)
+          emojiMap[section.key] = sectionEmojis
+        } catch (error) {
+          console.error(`Error generating emojis for ${section.key}:`, error)
+        }
+      }
+    }
+
     const { error } = await supabase.from("gameplans").insert({
       user_id: user.id,
       year: finalData.year,
@@ -233,6 +263,7 @@ Health: ${data.health.join(", ")}
       hobbies: finalData.hobbies,
       health: finalData.health,
       helpful_quotes: finalData.helpful_quotes,
+      emojis: emojiMap,
     })
 
     if (error) {
@@ -282,6 +313,42 @@ Health: ${data.health.join(", ")}
       case 1:
         return (
           <div className="space-y-4">
+            <Label>OBJECTIVES</Label>
+            {data.objectives.map((obj, index) => (
+              <Card key={index} className="p-4">
+                <div className="space-y-3">
+                  <Input
+                    value={obj.text}
+                    onChange={(e) => updateObjective(index, "text", e.target.value)}
+                    placeholder="e.g., Going to gym consistently"
+                  />
+                  <Input
+                    type="date"
+                    value={obj.deadline || ""}
+                    onChange={(e) => updateObjective(index, "deadline", e.target.value)}
+                    placeholder="Deadline (optional)"
+                  />
+                  {data.objectives.length > 1 && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => removeObjective(index)}
+                    >
+                      Remove
+                    </Button>
+                  )}
+                </div>
+              </Card>
+            ))}
+            <Button type="button" variant="outline" onClick={addObjective}>
+              Add Objective
+            </Button>
+          </div>
+        )
+
+      case 2:
+        return (
+          <div className="space-y-4">
             <Label>MY THINGS</Label>
             {tempInputs.my_things.map((item, index) => (
               <div key={index} className="flex gap-2">
@@ -307,7 +374,7 @@ Health: ${data.health.join(", ")}
           </div>
         )
 
-      case 2:
+      case 3:
         return (
           <div className="space-y-6">
             <div className="space-y-4">
@@ -362,7 +429,7 @@ Health: ${data.health.join(", ")}
           </div>
         )
 
-      case 3:
+      case 4:
         return (
           <div className="space-y-4">
             <Label>VALUES</Label>
@@ -386,42 +453,6 @@ Health: ${data.health.join(", ")}
             ))}
             <Button type="button" variant="outline" onClick={() => addArrayItem("values")}>
               Add Value
-            </Button>
-          </div>
-        )
-
-      case 4:
-        return (
-          <div className="space-y-4">
-            <Label>OBJECTIVES</Label>
-            {data.objectives.map((obj, index) => (
-              <Card key={index} className="p-4">
-                <div className="space-y-3">
-                  <Input
-                    value={obj.text}
-                    onChange={(e) => updateObjective(index, "text", e.target.value)}
-                    placeholder="e.g., Going to gym consistently"
-                  />
-                  <Input
-                    type="date"
-                    value={obj.deadline || ""}
-                    onChange={(e) => updateObjective(index, "deadline", e.target.value)}
-                    placeholder="Deadline (optional)"
-                  />
-                  {data.objectives.length > 1 && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => removeObjective(index)}
-                    >
-                      Remove
-                    </Button>
-                  )}
-                </div>
-              </Card>
-            ))}
-            <Button type="button" variant="outline" onClick={addObjective}>
-              Add Objective
             </Button>
           </div>
         )

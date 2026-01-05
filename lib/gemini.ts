@@ -12,10 +12,18 @@ export async function generateQuotes(context: string): Promise<string[]> {
             {
               parts: [
                 {
-                  text: `Based on the following personal goals and values, suggest 5-7 motivational quotes that would be relevant and inspiring. Make them concise, actionable, and relatable. Return ONLY the quotes, one per line, without numbering or bullet points.
+                  text: `You are a motivational quote generator. Based on the following personal goals, values, and objectives, generate 5-7 unique, inspiring, and relevant motivational quotes.
+
+IMPORTANT: Return ONLY the quotes, one per line. Do NOT include numbers, bullets, or any other formatting. Just the quotes themselves, each on its own line.
 
 Context:
 ${context}
+
+Generate quotes that are:
+- Concise and memorable
+- Actionable and inspiring
+- Directly relevant to the goals mentioned
+- Unique (not generic)
 
 Quotes:`,
                 },
@@ -27,33 +35,109 @@ Quotes:`,
     )
 
     if (!response.ok) {
+      const errorText = await response.text()
+      console.error('Gemini API error:', errorText)
       throw new Error('Failed to generate quotes')
     }
 
     const data = await response.json()
-    const text = data.candidates[0]?.content?.parts[0]?.text || ''
+    const text = data.candidates?.[0]?.content?.parts?.[0]?.text || ''
     
-    // Extract quotes from the response
-    const quotes = text
-      .split('\n')
+    if (!text) {
+      console.error('Empty response from Gemini:', data)
+      throw new Error('Empty response from API')
+    }
+    
+    // Extract quotes from the response - more robust parsing
+    const lines = text.split('\n')
+    const quotes = lines
       .map((line: string) => line.trim())
-      .filter((line: string) => line.length > 0 && !line.match(/^\d+[\.\)]/))
-      .map((line: string) => line.replace(/^["']|["']$/g, '').trim())
-      .filter((line: string) => line.length > 0)
+      .filter((line: string) => {
+        // Filter out empty lines, numbers, bullets, and common prefixes
+        if (!line || line.length < 5) return false
+        if (line.match(/^(quotes?:|quote|here are|suggestions?:)/i)) return false
+        if (line.match(/^\d+[\.\)\-\s]/)) return false
+        if (line.match(/^[\-\*\•\◦]\s/)) return false
+        return true
+      })
+      .map((line: string) => {
+        // Remove quotes and common prefixes
+        return line
+          .replace(/^["'`]|["'`]$/g, '')
+          .replace(/^quote\s*\d*:?\s*/i, '')
+          .trim()
+      })
+      .filter((line: string) => line.length > 5 && line.length < 200)
       .slice(0, 7)
 
-    return quotes.length > 0 ? quotes : [
-      "Progress over perfection",
-      "Move with urgency",
-      "Think less, act more"
-    ]
+    if (quotes.length === 0) {
+      console.error('No quotes extracted from:', text)
+      throw new Error('No valid quotes found in response')
+    }
+
+    return quotes
   } catch (error) {
     console.error('Error generating quotes:', error)
-    return [
-      "Progress over perfection",
-      "Move with urgency",
-      "Think less, act more"
-    ]
+    throw error // Don't return fallback quotes, let the UI handle it
   }
 }
 
+export async function generateEmojis(items: string[]): Promise<Record<string, string>> {
+  try {
+    const itemsText = items.filter(item => item.trim()).join('\n')
+    
+    if (!itemsText) {
+      return {}
+    }
+
+    const response = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent?key=AIzaSyBwsUUYP4X25zDH_2qjGUXh89VgAFFfKlU`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          contents: [
+            {
+              parts: [
+                {
+                  text: `For each item below, suggest ONE appropriate emoji that represents it. Return ONLY a JSON object where keys are the items and values are single emojis. No explanations, no extra text.
+
+Items:
+${itemsText}
+
+Return format (example):
+{"Family": "👨‍👩‍👧‍👦", "Investing": "📈", "Career": "💼"}`,
+                },
+              ],
+            },
+          ],
+        }),
+      }
+    )
+
+    if (!response.ok) {
+      throw new Error('Failed to generate emojis')
+    }
+
+    const data = await response.json()
+    const text = data.candidates?.[0]?.content?.parts?.[0]?.text || ''
+    
+    // Try to extract JSON from the response
+    const jsonMatch = text.match(/\{[\s\S]*\}/)
+    if (jsonMatch) {
+      try {
+        const emojiMap = JSON.parse(jsonMatch[0])
+        return emojiMap
+      } catch (e) {
+        console.error('Failed to parse emoji JSON:', e)
+      }
+    }
+
+    return {}
+  } catch (error) {
+    console.error('Error generating emojis:', error)
+    return {}
+  }
+}

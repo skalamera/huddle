@@ -5,23 +5,40 @@ import { useRouter } from "next/navigation"
 import { supabase } from "@/lib/supabase"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Plus, LogOut, Calendar } from "lucide-react"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog"
+import { Plus, LogOut, Calendar, Clock } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import Image from "next/image"
 
 export const dynamic = 'force-dynamic'
+
+interface Objective {
+  text: string
+  completed: boolean
+  deadline?: string
+}
 
 interface Gameplan {
   id: string
   year: number
   year_of?: string
   helpful_quotes?: string[]
+  objectives?: Objective[]
 }
 
 export default function DashboardPage() {
   const [gameplans, setGameplans] = useState<Gameplan[]>([])
   const [loading, setLoading] = useState(true)
   const [randomQuote, setRandomQuote] = useState<string>("")
+  const [selectedYear, setSelectedYear] = useState<number | null>(null)
+  const [showYearDialog, setShowYearDialog] = useState(false)
   const router = useRouter()
   const { toast } = useToast()
 
@@ -35,7 +52,7 @@ export default function DashboardPage() {
 
       const { data, error } = await supabase
         .from("gameplans")
-        .select("id, year, year_of, helpful_quotes")
+        .select("id, year, year_of, helpful_quotes, objectives")
         .order("year", { ascending: false })
 
       if (error) {
@@ -101,7 +118,7 @@ export default function DashboardPage() {
             />
             <div>
               <h1 className="text-4xl font-bold">Huddle</h1>
-              <p className="text-muted-foreground mt-1">Your Personal Gameplan</p>
+              <p className="text-muted-foreground mt-1">Check in with yourself</p>
             </div>
           </div>
           <Button variant="outline" onClick={handleLogout}>
@@ -121,16 +138,113 @@ export default function DashboardPage() {
           </Card>
         )}
 
+        {/* Upcoming Deadlines */}
+        {gameplans.length > 0 && (() => {
+          const upcomingDeadlines = gameplans
+            .flatMap(gp => (gp.objectives || [])
+              .filter(obj => obj.deadline && !obj.completed)
+              .map(obj => ({
+                ...obj,
+                year: gp.year,
+                gameplanId: gp.id,
+              }))
+            )
+            .filter(obj => {
+              const deadline = new Date(obj.deadline!)
+              const today = new Date()
+              today.setHours(0, 0, 0, 0)
+              return deadline >= today
+            })
+            .sort((a, b) => new Date(a.deadline!).getTime() - new Date(b.deadline!).getTime())
+            .slice(0, 5)
+
+          if (upcomingDeadlines.length > 0) {
+            return (
+              <Card className="mb-8 border-orange-200 bg-orange-50/50">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Clock className="h-5 w-5" />
+                    Upcoming Deadlines
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-2">
+                    {upcomingDeadlines.map((obj, idx) => {
+                      const deadline = new Date(obj.deadline!)
+                      const today = new Date()
+                      today.setHours(0, 0, 0, 0)
+                      const daysUntil = Math.ceil((deadline.getTime() - today.getTime()) / (1000 * 60 * 60 * 24))
+                      return (
+                        <div
+                          key={idx}
+                          className="flex items-center justify-between p-2 rounded hover:bg-orange-100/50 cursor-pointer"
+                          onClick={() => router.push(`/gameplan/${obj.gameplanId}`)}
+                        >
+                          <div className="flex-1">
+                            <p className="text-sm font-medium">{obj.text}</p>
+                            <p className="text-xs text-muted-foreground">{obj.year} Gameplan</p>
+                          </div>
+                          <div className="text-right">
+                            <p className="text-sm font-semibold">
+                              {deadline.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                            </p>
+                            <p className={`text-xs ${daysUntil < 7 ? 'text-red-600' : daysUntil < 30 ? 'text-orange-600' : 'text-muted-foreground'}`}>
+                              {daysUntil === 0 ? 'Today' : daysUntil === 1 ? 'Tomorrow' : `${daysUntil} days`}
+                            </p>
+                          </div>
+                        </div>
+                      )
+                    })}
+                  </div>
+                </CardContent>
+              </Card>
+            )
+          }
+          return null
+        })()}
+
         {/* Create New Gameplan */}
         <div className="mb-8">
-          <Button
-            onClick={() => router.push(`/gameplan/create?year=${currentYear}`)}
-            className="w-full sm:w-auto"
-            size="lg"
-          >
-            <Plus className="mr-2 h-5 w-5" />
-            Create {currentYear} Gameplan
-          </Button>
+          <Dialog open={showYearDialog} onOpenChange={setShowYearDialog}>
+            <DialogTrigger asChild>
+              <Button className="w-full sm:w-auto" size="lg">
+                <Plus className="mr-2 h-5 w-5" />
+                Create Gameplan
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Select Year</DialogTitle>
+                <DialogDescription>
+                  Choose the year for your gameplan. You can only create one gameplan per year.
+                </DialogDescription>
+              </DialogHeader>
+              <div className="grid grid-cols-3 gap-2 py-4">
+                {Array.from({ length: 5 }, (_, i) => {
+                  const year = currentYear + i
+                  const exists = gameplans.some(gp => gp.year === year)
+                  return (
+                    <Button
+                      key={year}
+                      variant={exists ? "outline" : "default"}
+                      disabled={exists}
+                      onClick={() => {
+                        setSelectedYear(year)
+                        setShowYearDialog(false)
+                        router.push(`/gameplan/create?year=${year}`)
+                      }}
+                      className="h-16"
+                    >
+                      <div>
+                        <div className="font-bold">{year}</div>
+                        {exists && <div className="text-xs opacity-70">Exists</div>}
+                      </div>
+                    </Button>
+                  )
+                })}
+              </div>
+            </DialogContent>
+          </Dialog>
         </div>
 
         {/* Gameplans List */}
