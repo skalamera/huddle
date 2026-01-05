@@ -54,6 +54,8 @@ export default function DashboardPage() {
 
   useEffect(() => {
     async function loadData() {
+      const currentYear = new Date().getFullYear()
+      
       // Check if demo mode is active
       const isDemoMode = typeof window !== 'undefined' && sessionStorage.getItem("demoMode") === "true"
       
@@ -146,6 +148,12 @@ export default function DashboardPage() {
           setRandomQuote("")
         }
       }
+
+      setLoading(false)
+    }
+
+    loadData()
+  }, [router, toast])
 
       setLoading(false)
     }
