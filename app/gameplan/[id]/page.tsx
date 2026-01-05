@@ -357,7 +357,7 @@ export default function GameplanPage() {
   }
 
   function getEmoji(section: string, item: string): string {
-    return emojis[section]?.[item] || "•"
+    return emojis[section]?.[item] || "✔️"
   }
 
   if (loading && !gameplan) {
