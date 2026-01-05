@@ -201,3 +201,159 @@ Emoji:`,
     return "✨"
   }
 }
+
+interface GameplanContext {
+  year: number
+  year_of?: string
+  my_things?: string[]
+  things_in?: string[]
+  things_out?: string[]
+  values?: string[]
+  objectives?: Array<{
+    text: string
+    completed: boolean
+    deadline?: string
+    frequency?: { value: number; unit: string }
+    subItems?: Array<{ text: string; completed: boolean }>
+  }>
+  financial_investments?: Array<{ name: string; goalAmount?: number }>
+  hobbies?: string[]
+  health?: string[]
+  helpful_quotes?: string[]
+}
+
+interface ChatMessage {
+  role: "user" | "assistant"
+  content: string
+}
+
+export async function generateChatResponse(
+  userMessage: string,
+  chatHistory: ChatMessage[],
+  gameplan: GameplanContext
+): Promise<string> {
+  try {
+    // Build context from gameplan
+    const gameplanContext = `
+YEAR & THEME:
+Year: ${gameplan.year}
+Theme: ${gameplan.year_of || "Not specified"}
+
+MY THINGS (What matters most):
+${(gameplan.my_things || []).map(item => `- ${item}`).join('\n') || "Not specified"}
+
+THINGS IN (What I'm bringing into my life):
+${(gameplan.things_in || []).map(item => `- ${item}`).join('\n') || "Not specified"}
+
+THINGS OUT (What I'm removing from my life):
+${(gameplan.things_out || []).map(item => `- ${item}`).join('\n') || "Not specified"}
+
+VALUES:
+${(gameplan.values || []).map(item => `- ${item}`).join('\n') || "Not specified"}
+
+OBJECTIVES:
+${(gameplan.objectives || [])
+  .map(obj => {
+    let objText = `- ${obj.text}`
+    if (obj.deadline) objText += ` (Deadline: ${obj.deadline})`
+    if (obj.frequency) objText += ` (Frequency: ${obj.frequency.value}x/${obj.frequency.unit})`
+    if (obj.completed) objText += ` [COMPLETED]`
+    if (obj.subItems && obj.subItems.length > 0) {
+      objText += '\n  Sub-items:'
+      obj.subItems.forEach(sub => {
+        objText += `\n    - ${sub.text}${sub.completed ? ' [COMPLETED]' : ''}`
+      })
+    }
+    return objText
+  })
+  .join('\n') || "Not specified"}
+
+FINANCIAL INVESTMENTS:
+${(gameplan.financial_investments || [])
+  .map(inv => {
+    const name = typeof inv === 'string' ? inv : inv.name
+    const goal = typeof inv === 'object' && inv.goalAmount ? ` (Goal: $${inv.goalAmount.toLocaleString()})` : ''
+    return `- ${name}${goal}`
+  })
+  .join('\n') || "Not specified"}
+
+HOBBIES:
+${(gameplan.hobbies || []).map(item => `- ${item}`).join('\n') || "Not specified"}
+
+HEALTH GOALS:
+${(gameplan.health || []).map(item => `- ${item}`).join('\n') || "Not specified"}
+
+HELPFUL QUOTES:
+${(gameplan.helpful_quotes || []).map(quote => `- "${quote}"`).join('\n') || "Not specified"}
+`
+
+    // Build conversation history
+    const conversationHistory = chatHistory
+      .slice(-10) // Keep last 10 messages for context
+      .map(msg => `${msg.role === 'user' ? 'User' : 'Assistant'}: ${msg.content}`)
+      .join('\n\n')
+
+    const prompt = `You are a compassionate and knowledgeable AI life coach assistant. You have access to the user's personal gameplan and goals. Your role is to provide personalized advice, guidance, and support for life coaching, career development, personal growth, and achieving their goals.
+
+IMPORTANT GUIDELINES:
+- Be empathetic, encouraging, and supportive
+- Reference specific elements from their gameplan when relevant
+- Provide actionable, practical advice
+- Help them break down goals into smaller steps if needed
+- Celebrate their progress and completed objectives
+- Offer constructive feedback without being judgmental
+- Keep responses concise but thorough (2-4 paragraphs max)
+- Use their values and priorities to guide your advice
+- If they ask about specific objectives, reference deadlines and sub-items
+
+USER'S GAMEPLAN:
+${gameplanContext}
+
+CONVERSATION HISTORY:
+${conversationHistory || "This is the start of the conversation."}
+
+USER'S CURRENT MESSAGE:
+${userMessage}
+
+ASSISTANT RESPONSE:`
+
+    const response = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=AIzaSyDHAkpE9n-5bT8iyImXDf03lpWEtmfKC20`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          contents: [
+            {
+              parts: [
+                {
+                  text: prompt,
+                },
+              ],
+            },
+          ],
+        }),
+      }
+    )
+
+    if (!response.ok) {
+      const errorText = await response.text()
+      console.error('Gemini API error:', errorText)
+      throw new Error('Failed to generate chat response')
+    }
+
+    const data = await response.json()
+    const text = data.candidates?.[0]?.content?.parts?.[0]?.text || ''
+    
+    if (!text) {
+      throw new Error('Empty response from API')
+    }
+
+    return text.trim()
+  } catch (error) {
+    console.error('Error generating chat response:', error)
+    throw error
+  }
+}

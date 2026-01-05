@@ -11,6 +11,7 @@ import Image from "next/image"
 import { BottomNavbar } from "@/components/navbar"
 import { mockGameplans } from "@/lib/mock-data"
 import { generateEmojiForText } from "@/lib/gemini"
+import { AIAssistant } from "@/components/ai-assistant"
 
 export const dynamic = 'force-dynamic'
 
@@ -32,8 +33,15 @@ interface Gameplan {
   id: string
   year: number
   year_of?: string
+  my_things?: string[]
+  things_in?: string[]
+  things_out?: string[]
+  values?: string[]
   helpful_quotes?: string[]
   objectives?: Objective[]
+  financial_investments?: Array<{ name: string; goalAmount?: number }> | string[]
+  hobbies?: string[]
+  health?: string[]
 }
 
 export default function DashboardPage() {
@@ -105,7 +113,7 @@ export default function DashboardPage() {
 
       const { data, error } = await supabase
         .from("gameplans")
-        .select("id, year, year_of, helpful_quotes, objectives")
+        .select("id, year, year_of, my_things, things_in, things_out, values, helpful_quotes, objectives, financial_investments, hobbies, health")
         .order("year", { ascending: false })
 
       if (error) {
@@ -468,7 +476,7 @@ export default function DashboardPage() {
                               if (!error) {
                                 const { data } = await supabase
                                   .from("gameplans")
-                                  .select("id, year, year_of, helpful_quotes, objectives")
+                                  .select("id, year, year_of, my_things, things_in, things_out, values, helpful_quotes, objectives, financial_investments, hobbies, health")
                                   .order("year", { ascending: false })
                                 setGameplans(data || [])
                               } else {
@@ -552,7 +560,7 @@ export default function DashboardPage() {
                               if (!error) {
                                 const { data } = await supabase
                                   .from("gameplans")
-                                  .select("id, year, year_of, helpful_quotes, objectives")
+                                  .select("id, year, year_of, my_things, things_in, things_out, values, helpful_quotes, objectives, financial_investments, hobbies, health")
                                   .order("year", { ascending: false })
                                 setGameplans(data || [])
                               } else {
