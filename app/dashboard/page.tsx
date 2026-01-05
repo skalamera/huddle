@@ -10,6 +10,7 @@ import { useToast } from "@/hooks/use-toast"
 import Image from "next/image"
 import { BottomNavbar } from "@/components/navbar"
 import { mockGameplans } from "@/lib/mock-data"
+import { generateEmojiForText } from "@/lib/gemini"
 
 export const dynamic = 'force-dynamic'
 
@@ -39,6 +40,7 @@ export default function DashboardPage() {
   const [gameplans, setGameplans] = useState<Gameplan[]>([])
   const [loading, setLoading] = useState(true)
   const [randomQuote, setRandomQuote] = useState<string>("")
+  const [yearThemeEmoji, setYearThemeEmoji] = useState<string>("")
   const router = useRouter()
   const { toast } = useToast()
 
@@ -74,10 +76,21 @@ export default function DashboardPage() {
               .filter((q: string) => q && q.trim().length > 0)
           }
           
-          if (allQuotes.length > 0) {
-            const randomIndex = Math.floor(Math.random() * allQuotes.length)
-            setRandomQuote(allQuotes[randomIndex])
+        if (allQuotes.length > 0) {
+          const randomIndex = Math.floor(Math.random() * allQuotes.length)
+          setRandomQuote(allQuotes[randomIndex])
+        }
+        
+        // Generate emoji for current year theme
+        if (currentYearGameplan?.year_of) {
+          try {
+            const emoji = await generateEmojiForText(currentYearGameplan.year_of)
+            setYearThemeEmoji(emoji)
+          } catch (error) {
+            console.error('Error generating theme emoji:', error)
+            setYearThemeEmoji("✨")
           }
+        }
         }
         setLoading(false)
         return
@@ -136,6 +149,18 @@ export default function DashboardPage() {
           setRandomQuote(allQuotes[randomIndex])
         } else {
           setRandomQuote("")
+        }
+        
+        // Generate emoji for current year theme
+        const currentYearGameplan = (data || []).find((gp: any) => gp.year === currentYear)
+        if (currentYearGameplan?.year_of) {
+          try {
+            const emoji = await generateEmojiForText(currentYearGameplan.year_of)
+            setYearThemeEmoji(emoji)
+          } catch (error) {
+            console.error('Error generating theme emoji:', error)
+            setYearThemeEmoji("✨")
+          }
         }
       }
 
@@ -280,24 +305,35 @@ export default function DashboardPage() {
           if (currentYearGameplan) {
             return (
               <div className="mb-8">
-                <h2 className="text-2xl font-semibold mb-4 text-gradient">{currentYear} Gameplan</h2>
                 <Card
-                  className="cursor-pointer transition-all hover:shadow-lg hover:border-primary/40 border-primary/10"
+                  className="cursor-pointer transition-all hover:shadow-xl hover:border-primary/50 border-2 border-primary/30 bg-gradient-to-br from-purple-50 via-pink-50 to-blue-50 overflow-hidden"
                   onClick={() => router.push(`/gameplan/${currentYearGameplan.id}`)}
                 >
-                  <CardHeader>
-                    <div className="flex items-center justify-between">
-                      <CardTitle className="text-2xl text-gradient">{currentYearGameplan.year}</CardTitle>
-                      <Calendar className="h-5 w-5 text-primary" />
+                  <CardHeader className="pb-4">
+                    <div className="flex items-start justify-between mb-3">
+                      <div className="flex items-center gap-3">
+                        <span className="text-6xl leading-none">{yearThemeEmoji || "✨"}</span>
+                        <div>
+                          <CardTitle className="text-5xl font-extrabold text-gradient mb-1 leading-tight">
+                            {currentYearGameplan.year}
+                          </CardTitle>
+                          <p className="text-xs font-semibold text-primary/70 uppercase tracking-wider">
+                            IS THE YEAR OF
+                          </p>
+                        </div>
+                      </div>
+                      <Calendar className="h-6 w-6 text-primary/60" />
                     </div>
                     {currentYearGameplan.year_of && (
-                      <CardDescription className="mt-2">
-                        {currentYearGameplan.year_of}
-                      </CardDescription>
+                      <div className="pl-2">
+                        <p className="text-2xl font-bold text-foreground leading-relaxed">
+                          {currentYearGameplan.year_of}
+                        </p>
+                      </div>
                     )}
                   </CardHeader>
-                  <CardContent>
-                    <Button variant="outline" className="w-full">
+                  <CardContent className="pt-0">
+                    <Button variant="outline" className="w-full border-primary/30 hover:bg-primary/5">
                       View Gameplan
                     </Button>
                   </CardContent>

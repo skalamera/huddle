@@ -141,3 +141,63 @@ Return format (example):
     return {}
   }
 }
+
+export async function generateEmojiForText(text: string): Promise<string> {
+  try {
+    if (!text || !text.trim()) {
+      return "✨"
+    }
+
+    const response = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=AIzaSyDHAkpE9n-5bT8iyImXDf03lpWEtmfKC20`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          contents: [
+            {
+              parts: [
+                {
+                  text: `Suggest ONE perfect emoji that represents this theme or goal. Return ONLY the emoji, nothing else.
+
+Theme: ${text.trim()}
+
+Emoji:`,
+                },
+              ],
+            },
+          ],
+        }),
+      }
+    )
+
+    if (!response.ok) {
+      throw new Error('Failed to generate emoji')
+    }
+
+    const data = await response.json()
+    const emojiText = data.candidates?.[0]?.content?.parts?.[0]?.text || ''
+    
+    // Extract emoji from response (might have quotes or extra text)
+    const emojiMatch = emojiText.match(/[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/u)
+    if (emojiMatch) {
+      return emojiMatch[0]
+    }
+
+    // Fallback emojis based on common themes
+    const lowerText = text.toLowerCase()
+    if (lowerText.includes('fit') || lowerText.includes('health') || lowerText.includes('gym')) return "💪"
+    if (lowerText.includes('work') || lowerText.includes('career') || lowerText.includes('job')) return "💼"
+    if (lowerText.includes('relationship') || lowerText.includes('family') || lowerText.includes('love')) return "❤️"
+    if (lowerText.includes('money') || lowerText.includes('financial') || lowerText.includes('invest')) return "💰"
+    if (lowerText.includes('learn') || lowerText.includes('grow') || lowerText.includes('develop')) return "🌱"
+    if (lowerText.includes('travel') || lowerText.includes('adventure') || lowerText.includes('explore')) return "✈️"
+    
+    return "✨"
+  } catch (error) {
+    console.error('Error generating emoji:', error)
+    return "✨"
+  }
+}
