@@ -6,8 +6,8 @@ import { Toaster } from "@/components/ui/toaster"
 const inter = Inter({ subsets: ["latin"] })
 
 export const metadata: Metadata = {
-  title: "Huddle - Your Personal Gameplan",
-  description: "Create and track your yearly gameplans and goals",
+  title: "Huddle",
+  description: "Your Blueprint for Achievement",
   icons: {
     icon: [
       { url: "/logo.svg", type: "image/svg+xml" },
@@ -30,6 +30,8 @@ export default function RootLayout({
     <html lang="en">
       <head>
         <link rel="icon" href="/logo.svg" type="image/svg+xml" />
+        <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
+        <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
         <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
         <meta name="theme-color" content="#6366f1" />
       </head>
