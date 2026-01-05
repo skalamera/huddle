@@ -12,6 +12,8 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { ArrowLeft, Edit2, Save, X, Calendar, CheckCircle2, Circle } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 
+export const dynamic = 'force-dynamic'
+
 interface Objective {
   text: string
   completed: boolean

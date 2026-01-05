@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, Suspense } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { supabase } from "@/lib/supabase"
 import { Button } from "@/components/ui/button"
@@ -46,7 +46,9 @@ const STEPS = [
   "Helpful Quotes",
 ]
 
-export default function CreateGameplanPage() {
+export const dynamic = 'force-dynamic'
+
+function CreateGameplanPageContent() {
   const searchParams = useSearchParams()
   const router = useRouter()
   const { toast } = useToast()
@@ -614,6 +616,18 @@ Health: ${data.health.join(", ")}
         </Card>
       </div>
     </div>
+  )
+}
+
+export default function CreateGameplanPage() {
+  return (
+    <Suspense fallback={
+      <div className="flex min-h-screen items-center justify-center">
+        <div className="animate-pulse text-muted-foreground">Loading...</div>
+      </div>
+    }>
+      <CreateGameplanPageContent />
+    </Suspense>
   )
 }
 
