@@ -82,9 +82,10 @@ export default function DashboardPage() {
         }
         
         // Generate emoji for current year theme
-        if (currentYearGameplan?.year_of) {
+        const currentYearGp = gameplans.find((gp: any) => gp.year === currentYear)
+        if (currentYearGp?.year_of) {
           try {
-            const emoji = await generateEmojiForText(currentYearGameplan.year_of)
+            const emoji = await generateEmojiForText(currentYearGp.year_of)
             setYearThemeEmoji(emoji)
           } catch (error) {
             console.error('Error generating theme emoji:', error)
