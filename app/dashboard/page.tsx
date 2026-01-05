@@ -155,12 +155,6 @@ export default function DashboardPage() {
     loadData()
   }, [router, toast])
 
-      setLoading(false)
-    }
-
-    loadData()
-  }, [router, toast])
-
   async function handleLogout() {
     // Clear demo mode if active
     if (typeof window !== 'undefined') {
