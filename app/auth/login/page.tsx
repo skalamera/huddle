@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { useToast } from "@/hooks/use-toast"
 import Image from "next/image"
+import { mockGameplans, mockUserProfile } from "@/lib/mock-data"
 
 export const dynamic = 'force-dynamic'
 
@@ -32,27 +33,42 @@ export default function LoginPage() {
     }
   }, [toast])
 
-  async function handleLogin(e: React.FormEvent) {
-    e.preventDefault()
-    setLoading(true)
+      async function handleLogin(e: React.FormEvent) {
+        e.preventDefault()
+        setLoading(true)
 
-    const { error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    })
+        const { error } = await supabase.auth.signInWithPassword({
+          email,
+          password,
+        })
 
-    if (error) {
-      toast({
-        title: "Error",
-        description: error.message,
-        variant: "destructive",
-      })
-    } else {
-      router.push("/dashboard")
-    }
+        if (error) {
+          toast({
+            title: "Error",
+            description: error.message,
+            variant: "destructive",
+          })
+        } else {
+          router.push("/dashboard")
+        }
 
-    setLoading(false)
-  }
+        setLoading(false)
+      }
+
+      async function handleDemoMode() {
+        // Store demo mode flag in sessionStorage
+        sessionStorage.setItem("demoMode", "true")
+        sessionStorage.setItem("demoGameplans", JSON.stringify(mockGameplans))
+        sessionStorage.setItem("demoUserProfile", JSON.stringify(mockUserProfile))
+        
+        // Create a mock session
+        await supabase.auth.setSession({
+          access_token: "demo-token",
+          refresh_token: "demo-refresh-token",
+        })
+        
+        router.push("/dashboard")
+      }
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-slate-50 via-purple-50/30 to-pink-50/30 p-4">
@@ -102,11 +118,29 @@ export default function LoginPage() {
                   {loading ? "Signing in..." : "Sign In"}
                 </Button>
           </form>
-          <div className="mt-4 text-center text-sm">
-            <span className="text-muted-foreground">Don't have an account? </span>
-            <Link href="/auth/signup" className="text-primary hover:underline">
-              Sign up
-            </Link>
+          <div className="mt-4 space-y-3">
+            <div className="relative">
+              <div className="absolute inset-0 flex items-center">
+                <span className="w-full border-t" />
+              </div>
+              <div className="relative flex justify-center text-xs uppercase">
+                <span className="bg-background px-2 text-muted-foreground">Or</span>
+              </div>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full border-primary/20 hover:bg-primary/5"
+              onClick={handleDemoMode}
+            >
+              Try Demo Mode
+            </Button>
+            <div className="text-center text-sm">
+              <span className="text-muted-foreground">Don't have an account? </span>
+              <Link href="/auth/signup" className="text-primary hover:underline">
+                Sign up
+              </Link>
+            </div>
           </div>
         </CardContent>
       </Card>

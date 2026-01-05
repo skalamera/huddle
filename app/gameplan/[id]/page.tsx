@@ -32,6 +32,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { BottomNavbar } from "@/components/navbar"
+import { mockGameplans } from "@/lib/mock-data"
 
 export const dynamic = 'force-dynamic'
 
@@ -84,6 +85,31 @@ export default function GameplanPage() {
 
   useEffect(() => {
     async function loadGameplan() {
+      // Check if demo mode is active
+      const isDemoMode = typeof window !== 'undefined' && sessionStorage.getItem("demoMode") === "true"
+      
+      if (isDemoMode) {
+        // Load mock data
+        const storedGameplans = sessionStorage.getItem("demoGameplans")
+        if (storedGameplans) {
+          const gameplans = JSON.parse(storedGameplans)
+          const gameplan = gameplans.find((gp: any) => gp.id === params.id)
+          if (gameplan) {
+            setGameplan(gameplan)
+            setEditData(gameplan)
+            if (gameplan.emojis) {
+              setEmojis(gameplan.emojis)
+            }
+          } else {
+            router.push("/dashboard")
+          }
+        } else {
+          router.push("/dashboard")
+        }
+        setLoading(false)
+        return
+      }
+
       const { data: { session } } = await supabase.auth.getSession()
       if (!session) {
         router.push("/auth/login")
@@ -133,6 +159,26 @@ export default function GameplanPage() {
 
     const updatedGameplan = { ...gameplan, objectives: newObjectives }
     setGameplan(updatedGameplan)
+
+    const isDemoMode = typeof window !== 'undefined' && sessionStorage.getItem("demoMode") === "true"
+    
+    if (isDemoMode) {
+      // Update mock data in sessionStorage
+      const storedGameplans = sessionStorage.getItem("demoGameplans")
+      if (storedGameplans) {
+        const gameplans = JSON.parse(storedGameplans)
+        const gameplanIndex = gameplans.findIndex((gp: any) => gp.id === gameplan.id)
+        if (gameplanIndex !== -1) {
+          gameplans[gameplanIndex].objectives = newObjectives
+          sessionStorage.setItem("demoGameplans", JSON.stringify(gameplans))
+        }
+      }
+      toast({
+        title: "Updated",
+        description: "Progress saved! (Demo Mode)",
+      })
+      return
+    }
 
     const { error } = await supabase
       .from("gameplans")
@@ -200,6 +246,30 @@ export default function GameplanPage() {
     if (!editData) return
 
     setLoading(true)
+    
+    const isDemoMode = typeof window !== 'undefined' && sessionStorage.getItem("demoMode") === "true"
+    
+    if (isDemoMode) {
+      // Update mock data in sessionStorage
+      const storedGameplans = sessionStorage.getItem("demoGameplans")
+      if (storedGameplans) {
+        const gameplans = JSON.parse(storedGameplans)
+        const index = gameplans.findIndex((gp: any) => gp.id === editData.id)
+        if (index !== -1) {
+          gameplans[index] = { ...editData, emojis }
+          sessionStorage.setItem("demoGameplans", JSON.stringify(gameplans))
+          setGameplan(editData)
+          setEditing(false)
+          toast({
+            title: "Success",
+            description: "Gameplan updated! (Demo Mode)",
+          })
+        }
+      }
+      setLoading(false)
+      return
+    }
+
     const { error } = await supabase
       .from("gameplans")
       .update({
@@ -213,6 +283,7 @@ export default function GameplanPage() {
         hobbies: editData.hobbies,
         health: editData.health,
         helpful_quotes: editData.helpful_quotes,
+        emojis: emojis,
       })
       .eq("id", editData.id)
 

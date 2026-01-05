@@ -17,6 +17,7 @@ import { Plus, LogOut, Calendar, Clock } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import Image from "next/image"
 import { BottomNavbar } from "@/components/navbar"
+import { mockGameplans } from "@/lib/mock-data"
 
 export const dynamic = 'force-dynamic'
 
@@ -53,6 +54,30 @@ export default function DashboardPage() {
 
   useEffect(() => {
     async function loadData() {
+      // Check if demo mode is active
+      const isDemoMode = typeof window !== 'undefined' && sessionStorage.getItem("demoMode") === "true"
+      
+      if (isDemoMode) {
+        // Load mock data
+        const storedGameplans = sessionStorage.getItem("demoGameplans")
+        if (storedGameplans) {
+          const gameplans = JSON.parse(storedGameplans)
+          setGameplans(gameplans)
+          
+          // Get random quote
+          const allQuotes = gameplans
+            .flatMap((gp: any) => gp.helpful_quotes || [])
+            .filter((q: string) => q && q.trim().length > 0)
+          
+          if (allQuotes.length > 0) {
+            const randomIndex = Math.floor(Math.random() * allQuotes.length)
+            setRandomQuote(allQuotes[randomIndex])
+          }
+        }
+        setLoading(false)
+        return
+      }
+
       const { data: { session } } = await supabase.auth.getSession()
       if (!session) {
         router.push("/auth/login")
@@ -104,6 +129,12 @@ export default function DashboardPage() {
   }, [router, toast])
 
   async function handleLogout() {
+    // Clear demo mode if active
+    if (typeof window !== 'undefined') {
+      sessionStorage.removeItem("demoMode")
+      sessionStorage.removeItem("demoGameplans")
+      sessionStorage.removeItem("demoUserProfile")
+    }
     await supabase.auth.signOut()
     router.push("/auth/login")
   }
@@ -134,7 +165,11 @@ export default function DashboardPage() {
             />
             <div>
               <h1 className="text-4xl font-bold text-gradient">Huddle</h1>
-              <p className="text-muted-foreground mt-1">Check in with yourself</p>
+              <p className="text-muted-foreground mt-1">
+                {typeof window !== 'undefined' && sessionStorage.getItem("demoMode") === "true" 
+                  ? "Demo Mode - Check in with yourself" 
+                  : "Check in with yourself"}
+              </p>
             </div>
           </div>
           <Button variant="outline" onClick={handleLogout}>
@@ -379,23 +414,39 @@ export default function DashboardPage() {
                                 : o
                             )
 
-                            const { error } = await supabase
-                              .from("gameplans")
-                              .update({ objectives: updatedObjectives })
-                              .eq("id", obj.gameplanId)
-
-                            if (!error) {
-                              const { data } = await supabase
-                                .from("gameplans")
-                                .select("id, year, year_of, helpful_quotes, objectives")
-                                .order("year", { ascending: false })
-                              setGameplans(data || [])
+                            const isDemoMode = typeof window !== 'undefined' && sessionStorage.getItem("demoMode") === "true"
+                            
+                            if (isDemoMode) {
+                              // Update mock data in sessionStorage
+                              const storedGameplans = sessionStorage.getItem("demoGameplans")
+                              if (storedGameplans) {
+                                const gameplans = JSON.parse(storedGameplans)
+                                const gameplan = gameplans.find((gp: any) => gp.id === obj.gameplanId)
+                                if (gameplan) {
+                                  gameplan.objectives = updatedObjectives
+                                  sessionStorage.setItem("demoGameplans", JSON.stringify(gameplans))
+                                  setGameplans(gameplans)
+                                }
+                              }
                             } else {
-                              toast({
-                                title: "Error",
-                                description: error.message,
-                                variant: "destructive",
-                              })
+                              const { error } = await supabase
+                                .from("gameplans")
+                                .update({ objectives: updatedObjectives })
+                                .eq("id", obj.gameplanId)
+
+                              if (!error) {
+                                const { data } = await supabase
+                                  .from("gameplans")
+                                  .select("id, year, year_of, helpful_quotes, objectives")
+                                  .order("year", { ascending: false })
+                                setGameplans(data || [])
+                              } else {
+                                toast({
+                                  title: "Error",
+                                  description: error.message,
+                                  variant: "destructive",
+                                })
+                              }
                             }
                           }}
                           disabled={progress === 0}
@@ -447,23 +498,39 @@ export default function DashboardPage() {
                                 : o
                             )
 
-                            const { error } = await supabase
-                              .from("gameplans")
-                              .update({ objectives: updatedObjectives })
-                              .eq("id", obj.gameplanId)
-
-                            if (!error) {
-                              const { data } = await supabase
-                                .from("gameplans")
-                                .select("id, year, year_of, helpful_quotes, objectives")
-                                .order("year", { ascending: false })
-                              setGameplans(data || [])
+                            const isDemoMode = typeof window !== 'undefined' && sessionStorage.getItem("demoMode") === "true"
+                            
+                            if (isDemoMode) {
+                              // Update mock data in sessionStorage
+                              const storedGameplans = sessionStorage.getItem("demoGameplans")
+                              if (storedGameplans) {
+                                const gameplans = JSON.parse(storedGameplans)
+                                const gameplan = gameplans.find((gp: any) => gp.id === obj.gameplanId)
+                                if (gameplan) {
+                                  gameplan.objectives = updatedObjectives
+                                  sessionStorage.setItem("demoGameplans", JSON.stringify(gameplans))
+                                  setGameplans(gameplans)
+                                }
+                              }
                             } else {
-                              toast({
-                                title: "Error",
-                                description: error.message,
-                                variant: "destructive",
-                              })
+                              const { error } = await supabase
+                                .from("gameplans")
+                                .update({ objectives: updatedObjectives })
+                                .eq("id", obj.gameplanId)
+
+                              if (!error) {
+                                const { data } = await supabase
+                                  .from("gameplans")
+                                  .select("id, year, year_of, helpful_quotes, objectives")
+                                  .order("year", { ascending: false })
+                                setGameplans(data || [])
+                              } else {
+                                toast({
+                                  title: "Error",
+                                  description: error.message,
+                                  variant: "destructive",
+                                })
+                              }
                             }
                           }}
                           disabled={progress >= target}

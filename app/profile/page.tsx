@@ -10,6 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { useToast } from "@/hooks/use-toast"
 import { BottomNavbar } from "@/components/navbar"
 import { Save } from "lucide-react"
+import { mockUserProfile } from "@/lib/mock-data"
 
 export const dynamic = 'force-dynamic'
 
@@ -34,6 +35,32 @@ export default function ProfilePage() {
 
   useEffect(() => {
     async function loadProfile() {
+      // Check if demo mode is active
+      const isDemoMode = typeof window !== 'undefined' && sessionStorage.getItem("demoMode") === "true"
+      
+      if (isDemoMode) {
+        // Load mock profile
+        const storedProfile = sessionStorage.getItem("demoUserProfile")
+        if (storedProfile) {
+          const profileData = JSON.parse(storedProfile)
+          setProfile({
+            name: profileData.name || "",
+            birthday: profileData.birthday || "",
+            profession: profileData.profession || "",
+            email: profileData.email || "",
+          })
+        } else {
+          setProfile({
+            name: mockUserProfile.name || "",
+            birthday: mockUserProfile.birthday || "",
+            profession: mockUserProfile.profession || "",
+            email: mockUserProfile.email || "",
+          })
+        }
+        setLoading(false)
+        return
+      }
+
       const { data: { session } } = await supabase.auth.getSession()
       if (!session) {
         router.push("/auth/login")
@@ -77,6 +104,27 @@ export default function ProfilePage() {
 
   async function handleSave() {
     setSaving(true)
+    
+    const isDemoMode = typeof window !== 'undefined' && sessionStorage.getItem("demoMode") === "true"
+    
+    if (isDemoMode) {
+      // Update mock profile in sessionStorage
+      const updatedProfile = {
+        ...mockUserProfile,
+        name: profile.name,
+        birthday: profile.birthday,
+        profession: profile.profession,
+        email: profile.email,
+      }
+      sessionStorage.setItem("demoUserProfile", JSON.stringify(updatedProfile))
+      toast({
+        title: "Success",
+        description: "Profile updated successfully! (Demo Mode)",
+      })
+      setSaving(false)
+      return
+    }
+
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) {
       router.push("/auth/login")
