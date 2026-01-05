@@ -20,10 +20,10 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
-import { ArrowLeft, Edit2, Save, X, Calendar } from "lucide-react"
+import { ArrowLeft, Edit2, Save, X, Calendar, Sparkles } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import Image from "next/image"
-import { generateEmojis } from "@/lib/gemini"
+import { generateEmojis, generateQuotes } from "@/lib/gemini"
 import {
   Select,
   SelectContent,
@@ -685,6 +685,89 @@ export default function GameplanPage() {
                     }}
                   >
                     Add Investment
+                  </Button>
+                </div>
+
+                {/* Helpful Quotes */}
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <Label>HELPFUL QUOTES</Label>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={async () => {
+                        try {
+                          const context = `
+Year: ${editData?.year || gameplan.year}
+Year Theme: ${editData?.year_of || gameplan.year_of || "Not specified"}
+My Things: ${(editData?.my_things || []).join(", ") || "Not specified"}
+Things In: ${(editData?.things_in || []).join(", ") || "Not specified"}
+Things Out: ${(editData?.things_out || []).join(", ") || "Not specified"}
+Values: ${(editData?.values || []).join(", ") || "Not specified"}
+Objectives: ${(editData?.objectives || []).filter(o => o.text.trim()).map((o) => o.text).join(", ") || "Not specified"}
+Financial Investments: ${(editData?.financial_investments || []).map(f => typeof f === 'string' ? f : f.name).join(", ") || "Not specified"}
+Hobbies: ${(editData?.hobbies || []).join(", ") || "Not specified"}
+Health: ${(editData?.health || []).join(", ") || "Not specified"}
+`
+                          const quotes = await generateQuotes(context)
+                          if (quotes && quotes.length > 0) {
+                            setEditData({ ...editData!, helpful_quotes: quotes })
+                            toast({
+                              title: "Success",
+                              description: "AI quotes generated! Review and edit as needed.",
+                            })
+                          }
+                        } catch (error) {
+                          toast({
+                            title: "Error",
+                            description: error instanceof Error ? error.message : "Failed to generate quotes.",
+                            variant: "destructive",
+                          })
+                        }
+                      }}
+                    >
+                      <Sparkles className="mr-2 h-4 w-4" />
+                      Generate AI Quotes
+                    </Button>
+                  </div>
+                  {(editData?.helpful_quotes || []).map((quote, index) => (
+                    <div key={index} className="flex gap-2">
+                      <Textarea
+                        value={quote}
+                        onChange={(e) => {
+                          const newQuotes = [...(editData?.helpful_quotes || [])]
+                          newQuotes[index] = e.target.value
+                          setEditData({ ...editData!, helpful_quotes: newQuotes })
+                        }}
+                        placeholder="e.g., Progress over perfection"
+                        rows={2}
+                      />
+                      {(editData?.helpful_quotes || []).length > 1 && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => {
+                            const newQuotes = (editData?.helpful_quotes || []).filter((_, i) => i !== index)
+                            setEditData({ ...editData!, helpful_quotes: newQuotes.length > 0 ? newQuotes : [""] })
+                          }}
+                        >
+                          Remove
+                        </Button>
+                      )}
+                    </div>
+                  ))}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      setEditData({
+                        ...editData!,
+                        helpful_quotes: [...(editData?.helpful_quotes || []), ""],
+                      })
+                    }}
+                  >
+                    Add Quote
                   </Button>
                 </div>
 

@@ -81,12 +81,17 @@ export default function DashboardPage() {
         
         // Get random quote from all gameplans
         const allQuotes = (data || [])
-          .flatMap(gp => gp.helpful_quotes || [])
-          .filter(q => q && q.trim().length > 0)
+          .flatMap(gp => {
+            // Handle both string arrays and potential object arrays
+            const quotes = gp.helpful_quotes || []
+            return quotes.map(q => typeof q === 'string' ? q : String(q)).filter(q => q && q.trim().length > 0)
+          })
         
         if (allQuotes.length > 0) {
           const randomIndex = Math.floor(Math.random() * allQuotes.length)
           setRandomQuote(allQuotes[randomIndex])
+        } else {
+          setRandomQuote("")
         }
       }
 
