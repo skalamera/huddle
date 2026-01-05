@@ -5,7 +5,15 @@ import { useRouter } from "next/navigation"
 import { supabase } from "@/lib/supabase"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Calendar } from "lucide-react"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog"
+import { Calendar, Plus } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import Image from "next/image"
 import { BottomNavbar } from "@/components/navbar"
@@ -22,6 +30,8 @@ interface Gameplan {
 export default function AllGameplansPage() {
   const [gameplans, setGameplans] = useState<Gameplan[]>([])
   const [loading, setLoading] = useState(true)
+  const [selectedYear, setSelectedYear] = useState<number | null>(null)
+  const [showYearDialog, setShowYearDialog] = useState(false)
   const router = useRouter()
   const { toast } = useToast()
 
@@ -89,19 +99,65 @@ export default function AllGameplansPage() {
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 pb-20">
       <div className="container mx-auto px-4 py-8">
         {/* Header */}
-        <div className="mb-8 flex items-center gap-4">
-          <Image
-            src="/logo.svg"
-            alt="Huddle Logo"
-            width={64}
-            height={64}
-            className="h-16 w-16"
-            priority
-          />
-          <div>
-            <h1 className="text-4xl font-bold text-gradient">All Gameplans</h1>
-            <p className="text-muted-foreground mt-1">View all your gameplans</p>
+        <div className="mb-8 flex items-center justify-between">
+          <div className="flex items-center gap-4">
+            <Image
+              src="/logo.svg"
+              alt="Huddle Logo"
+              width={64}
+              height={64}
+              className="h-16 w-16"
+              priority
+            />
+            <div>
+              <h1 className="text-4xl font-bold text-gradient">All Gameplans</h1>
+              <p className="text-muted-foreground mt-1">View all your gameplans</p>
+            </div>
           </div>
+        </div>
+
+        {/* Create New Gameplan */}
+        <div className="mb-8">
+          <Dialog open={showYearDialog} onOpenChange={setShowYearDialog}>
+            <DialogTrigger asChild>
+              <Button className="w-full sm:w-auto gradient-primary text-white hover:opacity-90 shadow-md" size="lg">
+                <Plus className="mr-2 h-5 w-5" />
+                Create Gameplan
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Select Year</DialogTitle>
+                <DialogDescription>
+                  Choose the year for your gameplan. You can only create one gameplan per year.
+                </DialogDescription>
+              </DialogHeader>
+              <div className="grid grid-cols-3 gap-2 py-4">
+                {Array.from({ length: 5 }, (_, i) => {
+                  const year = currentYear + i
+                  const exists = gameplans.some(gp => gp.year === year)
+                  return (
+                    <Button
+                      key={year}
+                      variant={exists ? "outline" : "default"}
+                      disabled={exists}
+                      onClick={() => {
+                        setSelectedYear(year)
+                        setShowYearDialog(false)
+                        router.push(`/gameplan/create?year=${year}`)
+                      }}
+                      className="h-16"
+                    >
+                      <div>
+                        <div className="font-bold">{year}</div>
+                        {exists && <div className="text-xs opacity-70">Exists</div>}
+                      </div>
+                    </Button>
+                  )
+                })}
+              </div>
+            </DialogContent>
+          </Dialog>
         </div>
 
         {/* Current Year Gameplans */}

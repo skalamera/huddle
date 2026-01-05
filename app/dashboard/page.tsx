@@ -5,15 +5,7 @@ import { useRouter } from "next/navigation"
 import { supabase } from "@/lib/supabase"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog"
-import { Plus, LogOut, Calendar, Clock } from "lucide-react"
+import { LogOut, Calendar, Clock } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import Image from "next/image"
 import { BottomNavbar } from "@/components/navbar"
@@ -47,8 +39,6 @@ export default function DashboardPage() {
   const [gameplans, setGameplans] = useState<Gameplan[]>([])
   const [loading, setLoading] = useState(true)
   const [randomQuote, setRandomQuote] = useState<string>("")
-  const [selectedYear, setSelectedYear] = useState<number | null>(null)
-  const [showYearDialog, setShowYearDialog] = useState(false)
   const router = useRouter()
   const { toast } = useToast()
 
@@ -194,7 +184,7 @@ export default function DashboardPage() {
               <h1 className="text-4xl font-bold text-gradient">Huddle</h1>
               <p className="text-muted-foreground mt-1">
                 {typeof window !== 'undefined' && sessionStorage.getItem("demoMode") === "true" 
-                  ? "Demo Mode - Check in with yourself" 
+                  ? "Check in with yourself" 
                   : "Check in with yourself"}
               </p>
             </div>
@@ -322,102 +312,20 @@ export default function DashboardPage() {
               <Card className="border-primary/20 gradient-accent">
                 <CardContent className="pt-6 text-center text-muted-foreground">
                   <p className="mb-4">No {currentYear} gameplan yet.</p>
-                  <Dialog open={showYearDialog} onOpenChange={setShowYearDialog}>
-                    <DialogTrigger asChild>
-                      <Button className="gradient-primary text-white hover:opacity-90 shadow-md">
-                        <Plus className="mr-2 h-5 w-5" />
-                        Create {currentYear} Gameplan
-                      </Button>
-                    </DialogTrigger>
-                    <DialogContent>
-                      <DialogHeader>
-                        <DialogTitle>Create {currentYear} Gameplan</DialogTitle>
-                        <DialogDescription>
-                          Start planning your year!
-                        </DialogDescription>
-                      </DialogHeader>
-                      <div className="py-4">
-                        <Button
-                          className="w-full"
-                          onClick={() => {
-                            setSelectedYear(currentYear)
-                            setShowYearDialog(false)
-                            router.push(`/gameplan/create?year=${currentYear}`)
-                          }}
-                        >
-                          Create {currentYear} Gameplan
-                        </Button>
-                      </div>
-                    </DialogContent>
-                  </Dialog>
+                  <Button
+                    variant="outline"
+                    onClick={() => router.push("/gameplans")}
+                    className="w-full sm:w-auto"
+                  >
+                    <Calendar className="mr-2 h-4 w-4" />
+                    Go to Gameplans to Create One
+                  </Button>
                 </CardContent>
               </Card>
             </div>
           )
         })()}
 
-        {/* Create New Gameplan */}
-        <div className="mb-8">
-          <Dialog open={showYearDialog} onOpenChange={setShowYearDialog}>
-            <DialogTrigger asChild>
-              <Button className="w-full sm:w-auto gradient-primary text-white hover:opacity-90 shadow-md" size="lg">
-                <Plus className="mr-2 h-5 w-5" />
-                Create Gameplan
-              </Button>
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>Select Year</DialogTitle>
-                <DialogDescription>
-                  Choose the year for your gameplan. You can only create one gameplan per year.
-                </DialogDescription>
-              </DialogHeader>
-              <div className="grid grid-cols-3 gap-2 py-4">
-                {Array.from({ length: 5 }, (_, i) => {
-                  const year = currentYear + i
-                  const exists = gameplans.some(gp => gp.year === year)
-                  return (
-                    <Button
-                      key={year}
-                      variant={exists ? "outline" : "default"}
-                      disabled={exists}
-                      onClick={() => {
-                        setSelectedYear(year)
-                        setShowYearDialog(false)
-                        router.push(`/gameplan/create?year=${year}`)
-                      }}
-                      className="h-16"
-                    >
-                      <div>
-                        <div className="font-bold">{year}</div>
-                        {exists && <div className="text-xs opacity-70">Exists</div>}
-                      </div>
-                    </Button>
-                  )
-                })}
-              </div>
-            </DialogContent>
-          </Dialog>
-        </div>
-
-        {/* Link to All Gameplans */}
-        {gameplans.filter(gp => gp.year < currentYear).length > 0 && (
-          <Card className="mb-8 border-primary/20 gradient-accent">
-            <CardContent className="pt-6 text-center">
-              <p className="text-muted-foreground mb-4">
-                You have {gameplans.filter(gp => gp.year < currentYear).length} past year gameplan{gameplans.filter(gp => gp.year < currentYear).length > 1 ? 's' : ''}
-              </p>
-              <Button
-                variant="outline"
-                onClick={() => router.push("/gameplans")}
-                className="w-full sm:w-auto"
-              >
-                <Calendar className="mr-2 h-4 w-4" />
-                View All Gameplans
-              </Button>
-            </CardContent>
-          </Card>
-        )}
 
         {/* Frequency-based Objectives Progress */}
         {(() => {
