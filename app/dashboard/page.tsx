@@ -476,7 +476,7 @@ export default function DashboardPage() {
                               if (!error) {
                                 const { data } = await supabase
                                   .from("gameplans")
-                                  .select("id, year, year_of, my_things, things_in, things_out, values, helpful_quotes, objectives, financial_investments, hobbies, health")
+                                  .select("id, year, year_of, helpful_quotes, objectives")
                                   .order("year", { ascending: false })
                                 setGameplans(data || [])
                               } else {
@@ -560,7 +560,7 @@ export default function DashboardPage() {
                               if (!error) {
                                 const { data } = await supabase
                                   .from("gameplans")
-                                  .select("id, year, year_of, my_things, things_in, things_out, values, helpful_quotes, objectives, financial_investments, hobbies, health")
+                                  .select("id, year, year_of, helpful_quotes, objectives")
                                   .order("year", { ascending: false })
                                 setGameplans(data || [])
                               } else {
@@ -595,6 +595,30 @@ export default function DashboardPage() {
       </div>
       <BottomNavbar />
       <div className="h-20" /> {/* Spacer for bottom navbar */}
+      
+      {/* AI Assistant */}
+      {(() => {
+        const currentYearGameplan = gameplans.find(gp => gp.year === currentYear)
+        if (!currentYearGameplan) return null
+        
+        return (
+          <AIAssistant
+            gameplan={{
+              year: currentYearGameplan.year,
+              year_of: currentYearGameplan.year_of,
+              my_things: currentYearGameplan.my_things,
+              things_in: currentYearGameplan.things_in,
+              things_out: currentYearGameplan.things_out,
+              values: currentYearGameplan.values,
+              objectives: currentYearGameplan.objectives,
+              financial_investments: currentYearGameplan.financial_investments,
+              hobbies: currentYearGameplan.hobbies,
+              health: currentYearGameplan.health,
+              helpful_quotes: currentYearGameplan.helpful_quotes,
+            }}
+          />
+        )
+      })()}
     </div>
   )
 }
