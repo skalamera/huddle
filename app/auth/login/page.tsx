@@ -55,8 +55,8 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-slate-50 to-slate-100 p-4">
-      <Card className="w-full max-w-md">
+    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-slate-50 via-purple-50/30 to-pink-50/30 p-4">
+      <Card className="w-full max-w-md border-primary/20 shadow-lg">
         <CardHeader className="space-y-4">
           <div className="flex justify-center">
             <Image
@@ -69,7 +69,7 @@ export default function LoginPage() {
             />
           </div>
           <div className="space-y-1">
-            <CardTitle className="text-3xl font-bold text-center">Huddle</CardTitle>
+            <CardTitle className="text-3xl font-bold text-center text-gradient">Huddle</CardTitle>
             <CardDescription className="text-center">
               Sign in to your account
             </CardDescription>
@@ -98,9 +98,9 @@ export default function LoginPage() {
                 required
               />
             </div>
-            <Button type="submit" className="w-full" disabled={loading}>
-              {loading ? "Signing in..." : "Sign In"}
-            </Button>
+                <Button type="submit" className="w-full gradient-primary text-white hover:opacity-90 shadow-md" disabled={loading}>
+                  {loading ? "Signing in..." : "Sign In"}
+                </Button>
           </form>
           <div className="mt-4 text-center text-sm">
             <span className="text-muted-foreground">Don't have an account? </span>

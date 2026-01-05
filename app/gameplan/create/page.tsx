@@ -392,9 +392,9 @@ Health: ${data.health.filter(h => h.trim()).join(", ") || "Not specified"}
                     placeholder="Deadline (optional)"
                   />
                   
-                  {/* Sub-items */}
-                  {obj.subItems && obj.subItems.length > 0 && (
-                    <div className="ml-4 space-y-2 border-l-2 border-muted pl-4">
+                        {/* Sub-items */}
+                        {obj.subItems && obj.subItems.length > 0 && (
+                          <div className="ml-4 space-y-2 border-l-2 border-primary/20 pl-4">
                       <p className="text-sm font-medium text-muted-foreground">Sub-items:</p>
                       {obj.subItems.map((subItem, subIndex) => (
                         <div key={subIndex} className="flex gap-2">
@@ -729,16 +729,16 @@ Health: ${data.health.filter(h => h.trim()).join(", ") || "Not specified"}
             <CardDescription>
               Step {currentStep + 1} of {STEPS.length}: {STEPS[currentStep]}
             </CardDescription>
-            <div className="mt-4 flex gap-2">
-              {STEPS.map((step, index) => (
-                <div
-                  key={index}
-                  className={`h-2 flex-1 rounded ${
-                    index <= currentStep ? "bg-primary" : "bg-muted"
-                  }`}
-                />
-              ))}
-            </div>
+                <div className="mt-4 flex gap-2">
+                  {STEPS.map((step, index) => (
+                    <div
+                      key={index}
+                      className={`h-2 flex-1 rounded transition-all ${
+                        index <= currentStep ? "gradient-primary shadow-sm" : "bg-muted"
+                      }`}
+                    />
+                  ))}
+                </div>
           </CardHeader>
           <CardContent className="space-y-6">
             {renderStep()}
@@ -757,6 +757,7 @@ Health: ${data.health.filter(h => h.trim()).join(", ") || "Not specified"}
                 type="button"
                 onClick={handleNext}
                 disabled={loading}
+                className="gradient-primary text-white hover:opacity-90 shadow-md"
               >
                 {currentStep === STEPS.length - 1 ? (
                   "Create Gameplan"

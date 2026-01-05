@@ -326,9 +326,9 @@ export default function GameplanPage() {
         </div>
 
         {/* Progress Card */}
-        <Card className="mb-6 border-primary/20 bg-gradient-to-r from-primary/5 to-primary/10">
+        <Card className="mb-6 border-primary/30 bg-gradient-accent shadow-sm">
           <CardHeader>
-            <CardTitle className="text-2xl">{gameplan.year} Gameplan</CardTitle>
+            <CardTitle className="text-2xl text-gradient">{gameplan.year} Gameplan</CardTitle>
             {gameplan.year_of && (
               <CardDescription className="text-lg">{gameplan.year_of}</CardDescription>
             )}
@@ -337,11 +337,11 @@ export default function GameplanPage() {
             <div className="space-y-2">
               <div className="flex items-center justify-between text-sm">
                 <span className="font-medium">Overall Progress</span>
-                <span className="font-bold">{progress}%</span>
+                <span className="font-bold text-primary">{progress}%</span>
               </div>
               <div className="h-4 w-full overflow-hidden rounded-full bg-muted">
                 <div
-                  className="h-full bg-primary transition-all duration-500"
+                  className="h-full gradient-primary transition-all duration-500 shadow-sm"
                   style={{ width: `${progress}%` }}
                 />
               </div>
@@ -401,7 +401,7 @@ export default function GameplanPage() {
                         
                         {/* Sub-items */}
                         {obj.subItems && obj.subItems.length > 0 && (
-                          <div className="ml-4 space-y-2 border-l-2 border-muted pl-4">
+                          <div className="ml-4 space-y-2 border-l-2 border-primary/20 pl-4">
                             <p className="text-sm font-medium text-muted-foreground">Sub-items:</p>
                             {obj.subItems.map((subItem, subIndex) => (
                               <div key={subIndex} className="flex gap-2">
@@ -542,7 +542,7 @@ export default function GameplanPage() {
                   ))}
                 </div>
 
-                <Button onClick={handleSave} className="w-full" disabled={loading}>
+                <Button onClick={handleSave} className="w-full gradient-primary text-white hover:opacity-90 shadow-md" disabled={loading}>
                   <Save className="mr-2 h-4 w-4" />
                   Save Changes
                 </Button>
@@ -563,8 +563,8 @@ export default function GameplanPage() {
                     return (
                       <div
                         key={index}
-                        className={`rounded-lg border p-4 ${
-                          obj.completed ? "bg-green-50/50 border-green-200" : "bg-background"
+                        className={`rounded-lg border p-4 transition-all ${
+                          obj.completed ? "bg-green-50/50 border-green-200" : "bg-background border-primary/10 hover:border-primary/30"
                         }`}
                       >
                         <div className="flex items-start gap-3">
@@ -609,7 +609,7 @@ export default function GameplanPage() {
                         
                         {/* Sub-items */}
                         {obj.subItems && obj.subItems.length > 0 && (
-                          <div className="ml-8 mt-3 space-y-2 border-l-2 border-muted pl-4">
+                          <div className="ml-8 mt-3 space-y-2 border-l-2 border-primary/20 pl-4">
                             {obj.subItems.map((subItem, subIndex) => (
                               <div
                                 key={subIndex}
@@ -780,9 +780,9 @@ export default function GameplanPage() {
 
             {/* Helpful Quotes */}
             {gameplan.helpful_quotes && gameplan.helpful_quotes.length > 0 && (
-              <Card className="border-primary/20 bg-gradient-to-r from-primary/5 to-primary/10">
+              <Card className="border-primary/30 bg-gradient-accent shadow-sm">
                 <CardHeader>
-                  <CardTitle>HELPFUL QUOTES</CardTitle>
+                  <CardTitle className="text-gradient">HELPFUL QUOTES</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-3">

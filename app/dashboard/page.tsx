@@ -117,7 +117,7 @@ export default function DashboardPage() {
               priority
             />
             <div>
-              <h1 className="text-4xl font-bold">Huddle</h1>
+              <h1 className="text-4xl font-bold text-gradient">Huddle</h1>
               <p className="text-muted-foreground mt-1">Check in with yourself</p>
             </div>
           </div>
@@ -129,7 +129,7 @@ export default function DashboardPage() {
 
         {/* Random Quote Display */}
         {randomQuote && (
-          <Card className="mb-8 border-primary/20 bg-gradient-to-r from-primary/5 to-primary/10">
+          <Card className="mb-8 border-primary/30 bg-gradient-accent shadow-sm">
             <CardContent className="pt-6">
               <p className="text-center text-lg italic text-foreground">
                 "{randomQuote}"
@@ -207,7 +207,7 @@ export default function DashboardPage() {
         <div className="mb-8">
           <Dialog open={showYearDialog} onOpenChange={setShowYearDialog}>
             <DialogTrigger asChild>
-              <Button className="w-full sm:w-auto" size="lg">
+              <Button className="w-full sm:w-auto gradient-primary text-white hover:opacity-90 shadow-md" size="lg">
                 <Plus className="mr-2 h-5 w-5" />
                 Create Gameplan
               </Button>
@@ -252,13 +252,13 @@ export default function DashboardPage() {
           {gameplans.map((gameplan) => (
             <Card
               key={gameplan.id}
-              className="cursor-pointer transition-all hover:shadow-lg"
+              className="cursor-pointer transition-all hover:shadow-lg hover:border-primary/40 border-primary/10"
               onClick={() => router.push(`/gameplan/${gameplan.id}`)}
             >
               <CardHeader>
                 <div className="flex items-center justify-between">
-                  <CardTitle className="text-2xl">{gameplan.year}</CardTitle>
-                  <Calendar className="h-5 w-5 text-muted-foreground" />
+                  <CardTitle className="text-2xl text-gradient">{gameplan.year}</CardTitle>
+                  <Calendar className="h-5 w-5 text-primary" />
                 </div>
                 {gameplan.year_of && (
                   <CardDescription className="mt-2">
