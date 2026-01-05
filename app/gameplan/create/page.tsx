@@ -150,6 +150,37 @@ function CreateGameplanPageContent() {
     setData({ ...data, objectives: newObjectives })
   }
 
+  function addSubItem(objectiveIndex: number) {
+    const newObjectives = [...data.objectives]
+    const currentSubItems = newObjectives[objectiveIndex].subItems || []
+    newObjectives[objectiveIndex] = {
+      ...newObjectives[objectiveIndex],
+      subItems: [...currentSubItems, { text: "", completed: false }],
+    }
+    setData({ ...data, objectives: newObjectives })
+  }
+
+  function removeSubItem(objectiveIndex: number, subItemIndex: number) {
+    const newObjectives = [...data.objectives]
+    const currentSubItems = newObjectives[objectiveIndex].subItems || []
+    newObjectives[objectiveIndex] = {
+      ...newObjectives[objectiveIndex],
+      subItems: currentSubItems.filter((_, i) => i !== subItemIndex),
+    }
+    setData({ ...data, objectives: newObjectives })
+  }
+
+  function updateSubItem(objectiveIndex: number, subItemIndex: number, text: string) {
+    const newObjectives = [...data.objectives]
+    const currentSubItems = [...(newObjectives[objectiveIndex].subItems || [])]
+    currentSubItems[subItemIndex] = { ...currentSubItems[subItemIndex], text }
+    newObjectives[objectiveIndex] = {
+      ...newObjectives[objectiveIndex],
+      subItems: currentSubItems,
+    }
+    setData({ ...data, objectives: newObjectives })
+  }
+
   function addObjective() {
     setData({
       ...data,
@@ -345,6 +376,7 @@ Health: ${data.health.filter(h => h.trim()).join(", ") || "Not specified"}
         return (
           <div className="space-y-4">
             <Label>OBJECTIVES</Label>
+            <p className="text-sm text-muted-foreground">Add sub-items to break down objectives into actionable steps</p>
             {data.objectives.map((obj, index) => (
               <Card key={index} className="p-4">
                 <div className="space-y-3">
@@ -359,15 +391,51 @@ Health: ${data.health.filter(h => h.trim()).join(", ") || "Not specified"}
                     onChange={(e) => updateObjective(index, "deadline", e.target.value)}
                     placeholder="Deadline (optional)"
                   />
-                  {data.objectives.length > 1 && (
+                  
+                  {/* Sub-items */}
+                  {obj.subItems && obj.subItems.length > 0 && (
+                    <div className="ml-4 space-y-2 border-l-2 border-muted pl-4">
+                      <p className="text-sm font-medium text-muted-foreground">Sub-items:</p>
+                      {obj.subItems.map((subItem, subIndex) => (
+                        <div key={subIndex} className="flex gap-2">
+                          <Input
+                            value={subItem.text}
+                            onChange={(e) => updateSubItem(index, subIndex, e.target.value)}
+                            placeholder="e.g., minimum 3 days/week"
+                            className="text-sm"
+                          />
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => removeSubItem(index, subIndex)}
+                          >
+                            Remove
+                          </Button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  
+                  <div className="flex gap-2">
                     <Button
                       type="button"
                       variant="outline"
-                      onClick={() => removeObjective(index)}
+                      size="sm"
+                      onClick={() => addSubItem(index)}
                     >
-                      Remove
+                      Add Sub-item
                     </Button>
-                  )}
+                    {data.objectives.length > 1 && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => removeObjective(index)}
+                      >
+                        Remove Objective
+                      </Button>
+                    )}
+                  </div>
                 </div>
               </Card>
             ))}

@@ -58,23 +58,23 @@ Getting physically fit, excelling at work, growing investment portfolio by dolla
 - Learn the piano
 
 **FINANCIAL INVESTMENTS**
-* Equities
-* Index funds
-* BTC
-* ETH
-* Learn
-* How to play piano
+* Equities, 
+* Index funds, 
+* BTC, 
+* ETH, 
+* Learn, 
+* How to play piano, 
 
 **HOBBIES**
-* Racing
-* Producing music
-* Researching investment and technology
-* Buy Car - $35,000
+* Racing, 
+* Producing music, 
+* Researching investment and technology, 
+* Buy Car - $35,000, 
 
 **HEALTH**
-* Gym
-* Better diet
-* Stop vaping
+* Gym, 
+* Better diet, 
+* Stop vaping, 
 
 **HELPFUL QUOTES:**
 * "Progress over perfection"

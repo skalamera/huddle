@@ -136,6 +136,47 @@ export default function GameplanPage() {
     }
   }
 
+  async function toggleSubItem(objectiveIndex: number, subItemIndex: number) {
+    if (!gameplan || !gameplan.objectives) return
+
+    const newObjectives = [...gameplan.objectives]
+    const objective = newObjectives[objectiveIndex]
+    const subItems = [...(objective.subItems || [])]
+    
+    subItems[subItemIndex] = {
+      ...subItems[subItemIndex],
+      completed: !subItems[subItemIndex].completed,
+    }
+
+    newObjectives[objectiveIndex] = {
+      ...objective,
+      subItems: subItems,
+    }
+
+    const updatedGameplan = { ...gameplan, objectives: newObjectives }
+    setGameplan(updatedGameplan)
+
+    const { error } = await supabase
+      .from("gameplans")
+      .update({ objectives: newObjectives })
+      .eq("id", gameplan.id)
+
+    if (error) {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      })
+      // Revert on error
+      setGameplan(gameplan)
+    } else {
+      toast({
+        title: "Updated",
+        description: "Progress saved!",
+      })
+    }
+  }
+
   async function handleSave() {
     if (!editData) return
 
@@ -331,6 +372,116 @@ export default function GameplanPage() {
                   />
                 </div>
 
+                {/* Objectives */}
+                <div className="space-y-4">
+                  <Label>OBJECTIVES</Label>
+                  <p className="text-sm text-muted-foreground">Add sub-items to break down objectives into actionable steps</p>
+                  {(editData?.objectives || []).map((obj, index) => (
+                    <Card key={index} className="p-4">
+                      <div className="space-y-3">
+                        <Input
+                          value={obj.text}
+                          onChange={(e) => {
+                            const newObjectives = [...(editData?.objectives || [])]
+                            newObjectives[index] = { ...newObjectives[index], text: e.target.value }
+                            setEditData({ ...editData!, objectives: newObjectives })
+                          }}
+                          placeholder="e.g., Going to gym consistently"
+                        />
+                        <Input
+                          type="date"
+                          value={obj.deadline || ""}
+                          onChange={(e) => {
+                            const newObjectives = [...(editData?.objectives || [])]
+                            newObjectives[index] = { ...newObjectives[index], deadline: e.target.value }
+                            setEditData({ ...editData!, objectives: newObjectives })
+                          }}
+                          placeholder="Deadline (optional)"
+                        />
+                        
+                        {/* Sub-items */}
+                        {obj.subItems && obj.subItems.length > 0 && (
+                          <div className="ml-4 space-y-2 border-l-2 border-muted pl-4">
+                            <p className="text-sm font-medium text-muted-foreground">Sub-items:</p>
+                            {obj.subItems.map((subItem, subIndex) => (
+                              <div key={subIndex} className="flex gap-2">
+                                <Input
+                                  value={subItem.text}
+                                  onChange={(e) => {
+                                    const newObjectives = [...(editData?.objectives || [])]
+                                    const newSubItems = [...(newObjectives[index].subItems || [])]
+                                    newSubItems[subIndex] = { ...newSubItems[subIndex], text: e.target.value }
+                                    newObjectives[index] = { ...newObjectives[index], subItems: newSubItems }
+                                    setEditData({ ...editData!, objectives: newObjectives })
+                                  }}
+                                  placeholder="e.g., minimum 3 days/week"
+                                  className="text-sm"
+                                />
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => {
+                                    const newObjectives = [...(editData?.objectives || [])]
+                                    const newSubItems = (newObjectives[index].subItems || []).filter((_, i) => i !== subIndex)
+                                    newObjectives[index] = { ...newObjectives[index], subItems: newSubItems }
+                                    setEditData({ ...editData!, objectives: newObjectives })
+                                  }}
+                                >
+                                  Remove
+                                </Button>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                        
+                        <div className="flex gap-2">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                              const newObjectives = [...(editData?.objectives || [])]
+                              const currentSubItems = newObjectives[index].subItems || []
+                              newObjectives[index] = {
+                                ...newObjectives[index],
+                                subItems: [...currentSubItems, { text: "", completed: false }],
+                              }
+                              setEditData({ ...editData!, objectives: newObjectives })
+                            }}
+                          >
+                            Add Sub-item
+                          </Button>
+                          {(editData?.objectives || []).length > 1 && (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              onClick={() => {
+                                const newObjectives = (editData?.objectives || []).filter((_, i) => i !== index)
+                                setEditData({ ...editData!, objectives: newObjectives })
+                              }}
+                            >
+                              Remove Objective
+                            </Button>
+                          )}
+                        </div>
+                      </div>
+                    </Card>
+                  ))}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      setEditData({
+                        ...editData!,
+                        objectives: [...(editData?.objectives || []), { text: "", completed: false }],
+                      })
+                    }}
+                  >
+                    Add Objective
+                  </Button>
+                </div>
+
                 <div className="space-y-2">
                   <Label>MY THINGS</Label>
                   {(editData?.my_things || []).map((item, index) => (
@@ -412,47 +563,76 @@ export default function GameplanPage() {
                     return (
                       <div
                         key={index}
-                        className={`flex items-start gap-3 rounded-lg border p-4 ${
+                        className={`rounded-lg border p-4 ${
                           obj.completed ? "bg-green-50/50 border-green-200" : "bg-background"
                         }`}
                       >
-                        <Checkbox
-                          checked={obj.completed}
-                          onCheckedChange={() => toggleObjective(index)}
-                          className="mt-1"
-                        />
-                        <div className="flex-1">
-                          <p
-                            className={`flex-1 ${
-                              obj.completed ? "line-through text-muted-foreground" : ""
-                            }`}
-                          >
-                            {obj.text}
-                          </p>
-                          {obj.deadline && (
-                            <div className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
-                              <Calendar className="h-4 w-4" />
-                              <span>
-                                Deadline: {new Date(obj.deadline).toLocaleDateString()}
-                                {daysUntil !== null && (
-                                  <span
-                                    className={`ml-2 ${
-                                      daysUntil < 0
-                                        ? "text-red-600 font-semibold"
-                                        : daysUntil < 7
-                                        ? "text-orange-600 font-semibold"
-                                        : ""
-                                    }`}
-                                  >
-                                    ({daysUntil < 0
-                                      ? `${Math.abs(daysUntil)} days overdue`
-                                      : `${daysUntil} days left`})
-                                  </span>
-                                )}
-                              </span>
-                            </div>
-                          )}
+                        <div className="flex items-start gap-3">
+                          <Checkbox
+                            checked={obj.completed}
+                            onCheckedChange={() => toggleObjective(index)}
+                            className="mt-1"
+                          />
+                          <div className="flex-1">
+                            <p
+                              className={`${
+                                obj.completed ? "line-through text-muted-foreground" : ""
+                              }`}
+                            >
+                              {obj.text}
+                            </p>
+                            {obj.deadline && (
+                              <div className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
+                                <Calendar className="h-4 w-4" />
+                                <span>
+                                  Deadline: {new Date(obj.deadline).toLocaleDateString()}
+                                  {daysUntil !== null && (
+                                    <span
+                                      className={`ml-2 ${
+                                        daysUntil < 0
+                                          ? "text-red-600 font-semibold"
+                                          : daysUntil < 7
+                                          ? "text-orange-600 font-semibold"
+                                          : ""
+                                      }`}
+                                    >
+                                      ({daysUntil < 0
+                                        ? `${Math.abs(daysUntil)} days overdue`
+                                        : `${daysUntil} days left`})
+                                    </span>
+                                  )}
+                                </span>
+                              </div>
+                            )}
+                          </div>
                         </div>
+                        
+                        {/* Sub-items */}
+                        {obj.subItems && obj.subItems.length > 0 && (
+                          <div className="ml-8 mt-3 space-y-2 border-l-2 border-muted pl-4">
+                            {obj.subItems.map((subItem, subIndex) => (
+                              <div
+                                key={subIndex}
+                                className="flex items-start gap-2"
+                              >
+                                <Checkbox
+                                  checked={subItem.completed}
+                                  onCheckedChange={() => toggleSubItem(index, subIndex)}
+                                  className="mt-0.5"
+                                />
+                                <p
+                                  className={`text-sm ${
+                                    subItem.completed
+                                      ? "line-through text-muted-foreground"
+                                      : ""
+                                  }`}
+                                >
+                                  {subItem.text}
+                                </p>
+                              </div>
+                            ))}
+                          </div>
+                        )}
                       </div>
                     )
                   })}
