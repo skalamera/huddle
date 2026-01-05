@@ -476,7 +476,7 @@ export default function DashboardPage() {
                               if (!error) {
                                 const { data } = await supabase
                                   .from("gameplans")
-                                  .select("id, year, year_of, helpful_quotes, objectives")
+                                  .select("id, year, year_of, my_things, things_in, things_out, values, helpful_quotes, objectives, financial_investments, hobbies, health")
                                   .order("year", { ascending: false })
                                 setGameplans(data || [])
                               } else {
@@ -560,7 +560,7 @@ export default function DashboardPage() {
                               if (!error) {
                                 const { data } = await supabase
                                   .from("gameplans")
-                                  .select("id, year, year_of, helpful_quotes, objectives")
+                                  .select("id, year, year_of, my_things, things_in, things_out, values, helpful_quotes, objectives, financial_investments, hobbies, health")
                                   .order("year", { ascending: false })
                                 setGameplans(data || [])
                               } else {
