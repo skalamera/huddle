@@ -191,15 +191,17 @@ export default function DashboardPage() {
 
         {/* Upcoming Deadlines */}
         {gameplans.length > 0 && (() => {
-          const upcomingDeadlines = gameplans
-            .flatMap(gp => (gp.objectives || [])
-              .filter(obj => obj.deadline && !obj.completed)
-              .map(obj => ({
-                ...obj,
-                year: gp.year,
-                gameplanId: gp.id,
-              }))
-            )
+          // Only show deadlines from current year gameplan
+          const currentYearGameplan = gameplans.find(gp => gp.year === currentYear)
+          if (!currentYearGameplan) return null
+          
+          const upcomingDeadlines = (currentYearGameplan.objectives || [])
+            .filter(obj => obj.deadline && !obj.completed)
+            .map(obj => ({
+              ...obj,
+              year: currentYearGameplan.year,
+              gameplanId: currentYearGameplan.id,
+            }))
             .filter(obj => {
               const deadline = new Date(obj.deadline!)
               const today = new Date()
@@ -254,6 +256,79 @@ export default function DashboardPage() {
           return null
         })()}
 
+        {/* Current Year Gameplan */}
+        {(() => {
+          const currentYearGameplan = gameplans.find(gp => gp.year === currentYear)
+          
+          if (currentYearGameplan) {
+            return (
+              <div className="mb-8">
+                <h2 className="text-2xl font-semibold mb-4 text-gradient">{currentYear} Gameplan</h2>
+                <Card
+                  className="cursor-pointer transition-all hover:shadow-lg hover:border-primary/40 border-primary/10"
+                  onClick={() => router.push(`/gameplan/${currentYearGameplan.id}`)}
+                >
+                  <CardHeader>
+                    <div className="flex items-center justify-between">
+                      <CardTitle className="text-2xl text-gradient">{currentYearGameplan.year}</CardTitle>
+                      <Calendar className="h-5 w-5 text-primary" />
+                    </div>
+                    {currentYearGameplan.year_of && (
+                      <CardDescription className="mt-2">
+                        {currentYearGameplan.year_of}
+                      </CardDescription>
+                    )}
+                  </CardHeader>
+                  <CardContent>
+                    <Button variant="outline" className="w-full">
+                      View Gameplan
+                    </Button>
+                  </CardContent>
+                </Card>
+              </div>
+            )
+          }
+          
+          return (
+            <div className="mb-8">
+              <h2 className="text-2xl font-semibold mb-4 text-gradient">{currentYear} Gameplan</h2>
+              <Card className="border-primary/20 gradient-accent">
+                <CardContent className="pt-6 text-center text-muted-foreground">
+                  <p className="mb-4">No {currentYear} gameplan yet.</p>
+                  <Dialog open={showYearDialog} onOpenChange={setShowYearDialog}>
+                    <DialogTrigger asChild>
+                      <Button className="gradient-primary text-white hover:opacity-90 shadow-md">
+                        <Plus className="mr-2 h-5 w-5" />
+                        Create {currentYear} Gameplan
+                      </Button>
+                    </DialogTrigger>
+                    <DialogContent>
+                      <DialogHeader>
+                        <DialogTitle>Create {currentYear} Gameplan</DialogTitle>
+                        <DialogDescription>
+                          Start planning your year!
+                        </DialogDescription>
+                      </DialogHeader>
+                      <div className="py-4">
+                        <Button
+                          className="w-full"
+                          onClick={() => {
+                            setSelectedYear(currentYear)
+                            setShowYearDialog(false)
+                            router.push(`/gameplan/create?year=${currentYear}`)
+                          }}
+                        >
+                          Create {currentYear} Gameplan
+                        </Button>
+                      </div>
+                    </DialogContent>
+                  </Dialog>
+                </CardContent>
+              </Card>
+            </div>
+          )
+        })()}
+
         {/* Create New Gameplan */}
         <div className="mb-8">
           <Dialog open={showYearDialog} onOpenChange={setShowYearDialog}>
@@ -298,53 +373,38 @@ export default function DashboardPage() {
           </Dialog>
         </div>
 
-        {/* Gameplans List */}
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {gameplans.map((gameplan) => (
-            <Card
-              key={gameplan.id}
-              className="cursor-pointer transition-all hover:shadow-lg hover:border-primary/40 border-primary/10"
-              onClick={() => router.push(`/gameplan/${gameplan.id}`)}
-            >
-              <CardHeader>
-                <div className="flex items-center justify-between">
-                  <CardTitle className="text-2xl text-gradient">{gameplan.year}</CardTitle>
-                  <Calendar className="h-5 w-5 text-primary" />
-                </div>
-                {gameplan.year_of && (
-                  <CardDescription className="mt-2">
-                    {gameplan.year_of}
-                  </CardDescription>
-                )}
-              </CardHeader>
-              <CardContent>
-                <Button variant="outline" className="w-full">
-                  View Gameplan
-                </Button>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-
-        {gameplans.length === 0 && (
-          <Card className="mt-8">
-            <CardContent className="pt-6 text-center text-muted-foreground">
-              <p>No gameplans yet. Create your first one to get started!</p>
+        {/* Link to All Gameplans */}
+        {gameplans.filter(gp => gp.year < currentYear).length > 0 && (
+          <Card className="mb-8 border-primary/20 gradient-accent">
+            <CardContent className="pt-6 text-center">
+              <p className="text-muted-foreground mb-4">
+                You have {gameplans.filter(gp => gp.year < currentYear).length} past year gameplan{gameplans.filter(gp => gp.year < currentYear).length > 1 ? 's' : ''}
+              </p>
+              <Button
+                variant="outline"
+                onClick={() => router.push("/gameplans")}
+                className="w-full sm:w-auto"
+              >
+                <Calendar className="mr-2 h-4 w-4" />
+                View All Gameplans
+              </Button>
             </CardContent>
           </Card>
         )}
 
         {/* Frequency-based Objectives Progress */}
         {(() => {
-          const frequencyObjectives = gameplans
-            .flatMap(gp => (gp.objectives || [])
-              .filter(obj => obj.frequency && !obj.completed)
-              .map(obj => ({
-                ...obj,
-                year: gp.year,
-                gameplanId: gp.id,
-              }))
-            )
+          // Only show frequency objectives from current year gameplan
+          const currentYearGameplan = gameplans.find(gp => gp.year === currentYear)
+          if (!currentYearGameplan) return null
+          
+          const frequencyObjectives = (currentYearGameplan.objectives || [])
+            .filter(obj => obj.frequency && !obj.completed)
+            .map(obj => ({
+              ...obj,
+              year: currentYearGameplan.year,
+              gameplanId: currentYearGameplan.id,
+            }))
 
           if (frequencyObjectives.length === 0) return null
 

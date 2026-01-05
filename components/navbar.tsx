@@ -1,7 +1,7 @@
 "use client"
 
 import { usePathname, useRouter } from "next/navigation"
-import { Home, User, Settings } from "lucide-react"
+import { Home, User, Settings, Calendar } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 export function BottomNavbar() {
@@ -10,6 +10,7 @@ export function BottomNavbar() {
 
   const navItems = [
     { icon: Home, label: "Home", path: "/dashboard" },
+    { icon: Calendar, label: "Gameplans", path: "/gameplans" },
     { icon: User, label: "Profile", path: "/profile" },
     { icon: Settings, label: "Settings", path: "/settings" },
   ]
@@ -19,14 +20,16 @@ export function BottomNavbar() {
       <div className="container mx-auto flex items-center justify-around px-4 py-2">
         {navItems.map((item) => {
           const Icon = item.icon
-          const isActive = pathname === item.path || (item.path === "/dashboard" && pathname.startsWith("/gameplan"))
+          const isActive = pathname === item.path || 
+            (item.path === "/dashboard" && pathname.startsWith("/gameplan") && !pathname.startsWith("/gameplans")) ||
+            (item.path === "/gameplans" && pathname.startsWith("/gameplan"))
           
           return (
             <button
               key={item.path}
               onClick={() => router.push(item.path)}
               className={cn(
-                "flex flex-col items-center gap-1 px-4 py-2 rounded-lg transition-colors",
+                "flex flex-col items-center gap-1 px-3 py-2 rounded-lg transition-colors",
                 isActive
                   ? "text-primary"
                   : "text-muted-foreground hover:text-foreground"
