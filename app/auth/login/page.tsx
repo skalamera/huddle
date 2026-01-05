@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { supabase } from "@/lib/supabase"
@@ -19,6 +19,18 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false)
   const router = useRouter()
   const { toast } = useToast()
+
+  useEffect(() => {
+    // Check for error in URL params
+    const error = new URLSearchParams(window.location.search).get('error')
+    if (error) {
+      toast({
+        title: "Error",
+        description: decodeURIComponent(error),
+        variant: "destructive",
+      })
+    }
+  }, [toast])
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault()
