@@ -1,7 +1,7 @@
 export async function generateQuotes(context: string): Promise<string[]> {
   try {
     const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=AIzaSyBwsUUYP4X25zDH_2qjGUXh89VgAFFfKlU`,
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=AIzaSyDHAkpE9n-5bT8iyImXDf03lpWEtmfKC20`,
       {
         method: 'POST',
         headers: {
@@ -91,7 +91,7 @@ export async function generateEmojis(items: string[]): Promise<Record<string, st
     }
 
     const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=AIzaSyBwsUUYP4X25zDH_2qjGUXh89VgAFFfKlU`,
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=AIzaSyDHAkpE9n-5bT8iyImXDf03lpWEtmfKC20`,
       {
         method: 'POST',
         headers: {
