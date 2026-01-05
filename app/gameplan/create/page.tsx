@@ -46,7 +46,10 @@ interface GameplanData {
       completed: boolean
     }>
   }>
-  financial_investments: string[]
+  financial_investments: Array<{
+    name: string
+    goalAmount?: number
+  }>
   hobbies: string[]
   health: string[]
   helpful_quotes: string[]
@@ -81,8 +84,8 @@ function CreateGameplanPageContent() {
     things_in: [""],
     things_out: [""],
     values: [""],
-    objectives: [{ text: "", completed: false }],
-    financial_investments: [""],
+    objectives: [{ text: "", completed: false, subItems: [{ text: "", completed: false }] }],
+    financial_investments: [{ name: "" }],
     hobbies: [""],
     health: [""],
     helpful_quotes: [""],
@@ -98,6 +101,8 @@ function CreateGameplanPageContent() {
     health: [""],
     helpful_quotes: [""],
   })
+
+  const [financialInvestmentGoals, setFinancialInvestmentGoals] = useState<Record<number, number>>({})
 
   useEffect(() => {
     async function checkAuth() {
@@ -233,7 +238,15 @@ function CreateGameplanPageContent() {
     } else if (currentStep === 5) {
       setData({
         ...data,
-        financial_investments: tempInputs.financial_investments.filter((f) => f.trim()),
+        financial_investments: tempInputs.financial_investments
+          .filter((f) => f.trim())
+          .map((name, index) => {
+            const goalAmount = financialInvestmentGoals[index]
+            return {
+              name: name.trim(),
+              ...(goalAmount ? { goalAmount } : {}),
+            }
+          }),
       })
     } else if (currentStep === 6) {
       setData({ ...data, hobbies: tempInputs.hobbies.filter((h) => h.trim()) })
@@ -264,7 +277,7 @@ Things In: ${data.things_in.filter(t => t.trim()).join(", ") || "Not specified"}
 Things Out: ${data.things_out.filter(t => t.trim()).join(", ") || "Not specified"}
 Values: ${data.values.filter(v => v.trim()).join(", ") || "Not specified"}
 Objectives: ${data.objectives.filter(o => o.text.trim()).map((o) => o.text).join(", ") || "Not specified"}
-Financial Investments: ${data.financial_investments.filter(f => f.trim()).join(", ") || "Not specified"}
+Financial Investments: ${data.financial_investments.map(f => f.name).join(", ") || "Not specified"}
 Hobbies: ${data.hobbies.filter(h => h.trim()).join(", ") || "Not specified"}
 Health: ${data.health.filter(h => h.trim()).join(", ") || "Not specified"}
 `
@@ -300,6 +313,15 @@ Health: ${data.health.filter(h => h.trim()).join(", ") || "Not specified"}
     const finalData = {
       ...data,
       helpful_quotes: tempInputs.helpful_quotes.filter((q) => q.trim()),
+      financial_investments: tempInputs.financial_investments
+        .filter((f) => f.trim())
+        .map((name, index) => {
+          const goalAmount = financialInvestmentGoals[index]
+          return {
+            name: name.trim(),
+            ...(goalAmount ? { goalAmount } : {}),
+          }
+        }),
     }
 
     const { data: { user } } = await supabase.auth.getUser()
@@ -315,7 +337,7 @@ Health: ${data.health.filter(h => h.trim()).join(", ") || "Not specified"}
       { key: 'things_in', items: finalData.things_in.filter(t => t.trim()) },
       { key: 'things_out', items: finalData.things_out.filter(t => t.trim()) },
       { key: 'values', items: finalData.values.filter(v => v.trim()) },
-      { key: 'financial_investments', items: finalData.financial_investments.filter(f => f.trim()) },
+      { key: 'financial_investments', items: finalData.financial_investments.map(f => f.name) },
       { key: 'hobbies', items: finalData.hobbies.filter(h => h.trim()) },
       { key: 'health', items: finalData.health.filter(h => h.trim()) },
     ]
@@ -631,25 +653,69 @@ Health: ${data.health.filter(h => h.trim()).join(", ") || "Not specified"}
             <Label>FINANCIAL INVESTMENTS</Label>
             <p className="text-sm text-muted-foreground">Tip: Paste comma-separated values to add multiple items at once</p>
             {tempInputs.financial_investments.map((item, index) => (
-              <div key={index} className="flex gap-2">
-                <Input
-                  value={item}
-                  onChange={(e) =>
-                    updateArrayField("financial_investments", index, e.target.value)
-                  }
-                  onPaste={(e) => index === 0 && handlePaste("financial_investments", e)}
-                  placeholder="e.g., Equities, Index funds, BTC"
-                />
-                {tempInputs.financial_investments.length > 1 && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => removeArrayItem("financial_investments", index)}
-                  >
-                    Remove
-                  </Button>
-                )}
-              </div>
+              <Card key={index} className="p-4">
+                <div className="space-y-3">
+                  <Input
+                    value={item}
+                    onChange={(e) =>
+                      updateArrayField("financial_investments", index, e.target.value)
+                    }
+                    onPaste={(e) => index === 0 && handlePaste("financial_investments", e)}
+                    placeholder="e.g., Equities, Index funds, BTC"
+                  />
+                  <div className="flex gap-2">
+                    <div className="flex-1">
+                      <Label htmlFor={`goal-${index}`} className="text-xs text-muted-foreground">
+                        Goal Amount (optional)
+                      </Label>
+                      <Input
+                        id={`goal-${index}`}
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        value={financialInvestmentGoals[index] || ""}
+                        onChange={(e) => {
+                          const val = parseFloat(e.target.value)
+                          if (!isNaN(val) && val >= 0) {
+                            setFinancialInvestmentGoals({ ...financialInvestmentGoals, [index]: val })
+                          } else if (e.target.value === "") {
+                            const newGoals = { ...financialInvestmentGoals }
+                            delete newGoals[index]
+                            setFinancialInvestmentGoals(newGoals)
+                          }
+                        }}
+                        placeholder="e.g., 10000"
+                        className="mt-1"
+                      />
+                    </div>
+                    {tempInputs.financial_investments.length > 1 && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => {
+                          removeArrayItem("financial_investments", index)
+                          const newGoals = { ...financialInvestmentGoals }
+                          delete newGoals[index]
+                          // Reindex remaining goals
+                          const reindexedGoals: Record<number, number> = {}
+                          Object.keys(newGoals).forEach((key) => {
+                            const keyNum = parseInt(key)
+                            if (keyNum > index) {
+                              reindexedGoals[keyNum - 1] = newGoals[keyNum]
+                            } else if (keyNum < index) {
+                              reindexedGoals[keyNum] = newGoals[keyNum]
+                            }
+                          })
+                          setFinancialInvestmentGoals(reindexedGoals)
+                        }}
+                        className="mt-6"
+                      >
+                        Remove
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              </Card>
             ))}
             <Button
               type="button"

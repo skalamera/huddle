@@ -62,7 +62,10 @@ interface Gameplan {
   things_out?: string[]
   values?: string[]
   objectives?: Objective[]
-  financial_investments?: string[]
+  financial_investments?: Array<{
+    name: string
+    goalAmount?: number
+  }>
   hobbies?: string[]
   health?: string[]
   helpful_quotes?: string[]
@@ -256,7 +259,7 @@ export default function GameplanPage() {
         { key: 'things_in', items: gp.things_in || [] },
         { key: 'things_out', items: gp.things_out || [] },
         { key: 'values', items: gp.values || [] },
-        { key: 'financial_investments', items: gp.financial_investments || [] },
+        { key: 'financial_investments', items: (gp.financial_investments || []).map((item: any) => typeof item === 'string' ? item : item.name) },
         { key: 'hobbies', items: gp.hobbies || [] },
         { key: 'health', items: gp.health || [] },
       ]
@@ -610,6 +613,81 @@ export default function GameplanPage() {
                   ))}
                 </div>
 
+                {/* Financial Investments */}
+                <div className="space-y-4">
+                  <Label>FINANCIAL INVESTMENTS</Label>
+                  {(editData?.financial_investments || []).map((item, index) => {
+                    const investment = typeof item === 'string' ? { name: item } : item
+                    return (
+                      <Card key={index} className="p-4">
+                        <div className="space-y-3">
+                          <Input
+                            value={investment.name}
+                            onChange={(e) => {
+                              const newInvestments = [...(editData?.financial_investments || [])]
+                              newInvestments[index] = { ...investment, name: e.target.value }
+                              setEditData({ ...editData!, financial_investments: newInvestments })
+                            }}
+                            placeholder="e.g., Equities, Index funds, BTC"
+                          />
+                          <div className="flex gap-2">
+                            <div className="flex-1">
+                              <Label htmlFor={`edit-goal-${index}`} className="text-xs text-muted-foreground">
+                                Goal Amount (optional)
+                              </Label>
+                              <Input
+                                id={`edit-goal-${index}`}
+                                type="number"
+                                min="0"
+                                step="0.01"
+                                value={investment.goalAmount || ""}
+                                onChange={(e) => {
+                                  const val = parseFloat(e.target.value)
+                                  const newInvestments = [...(editData?.financial_investments || [])]
+                                  if (!isNaN(val) && val >= 0) {
+                                    newInvestments[index] = { ...investment, goalAmount: val }
+                                  } else if (e.target.value === "") {
+                                    const { goalAmount, ...rest } = investment
+                                    newInvestments[index] = rest
+                                  }
+                                  setEditData({ ...editData!, financial_investments: newInvestments })
+                                }}
+                                placeholder="e.g., 10000"
+                                className="mt-1"
+                              />
+                            </div>
+                            {(editData?.financial_investments || []).length > 1 && (
+                              <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => {
+                                  const newInvestments = (editData?.financial_investments || []).filter((_, i) => i !== index)
+                                  setEditData({ ...editData!, financial_investments: newInvestments })
+                                }}
+                                className="mt-6"
+                              >
+                                Remove
+                              </Button>
+                            )}
+                          </div>
+                        </div>
+                      </Card>
+                    )
+                  })}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      setEditData({
+                        ...editData!,
+                        financial_investments: [...(editData?.financial_investments || []), { name: "" }],
+                      })
+                    }}
+                  >
+                    Add Investment
+                  </Button>
+                </div>
+
                 <Button onClick={handleSave} className="w-full gradient-primary text-white hover:opacity-90 shadow-md" disabled={loading}>
                   <Save className="mr-2 h-4 w-4" />
                   Save Changes
@@ -810,11 +888,18 @@ export default function GameplanPage() {
                     <CardTitle>FINANCIAL INVESTMENTS</CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <ul className="space-y-1">
+                    <ul className="space-y-2">
                       {gameplan.financial_investments.map((item, index) => (
-                        <li key={index} className="flex items-center gap-2">
-                          <span className="text-xl">{getEmoji('financial_investments', item)}</span>
-                          <span>{item}</span>
+                        <li key={index} className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <span className="text-xl">{getEmoji('financial_investments', typeof item === 'string' ? item : item.name)}</span>
+                            <span>{typeof item === 'string' ? item : item.name}</span>
+                          </div>
+                          {typeof item === 'object' && item.goalAmount && (
+                            <span className="text-sm font-semibold text-primary">
+                              Goal: ${item.goalAmount.toLocaleString()}
+                            </span>
+                          )}
                         </li>
                       ))}
                     </ul>

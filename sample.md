@@ -5,34 +5,34 @@
 Getting physically fit, excelling at work, growing investment portfolio by dollar value, stopping vaping, and starting to date
 
 **MY THINGS**
- * Family, 
- * Investing, 
- * Career, 
- * Cooking, 
- * Racing, 
- * Learning to play the piano, 
- * Watching podcasts, 
- * Being knowledgeable about technology
+Family, 
+Investing, 
+Career, 
+Cooking, 
+Racing, 
+Learning to play the piano, 
+Watching podcasts, 
+Being knowledgeable about technology
 
-**IN**
-* Waking up earlier, 
-* Dating, 
-* Going to the gym regularly, 
-* Investing, 
-* Eat healthier, 
-* Continue to upgrade wardrobe
+IN
+Waking up earlier, 
+Dating, 
+Going to the gym regularly, 
+Investing, 
+Eat healthier, 
+Continue to upgrade wardrobe
 
-**OUT**
- * Being a perfectionist, 
- * Vaping, 
- * Sleeping in, 
- * Procrastinating, 
- * Holding things that are not used or worn
+OUT
+Being a perfectionist, 
+Vaping, 
+Sleeping in, 
+Procrastinating, 
+Holding things that are not used or worn
 
-**VALUES**
- * Loyalty, 
- * Curiosity, 
- * Family
+VALUES
+Loyalty, 
+Curiosity, 
+Family
 
 **OBJECTIVES**
 
@@ -58,25 +58,25 @@ Getting physically fit, excelling at work, growing investment portfolio by dolla
 - Learn the piano
 
 **FINANCIAL INVESTMENTS**
-* Equities, 
-* Index funds, 
-* BTC, 
-* ETH, 
-* Learn, 
-* How to play piano, 
+Equities, 
+Index funds, 
+BTC, 
+ETH, 
+Learn, 
+How to play piano
 
 **HOBBIES**
-* Racing, 
-* Producing music, 
-* Researching investment and technology, 
-* Buy Car - $35,000, 
+Racing, 
+Producing music, 
+Researching investment and technology, 
+Buy Car - $35,000
 
 **HEALTH**
-* Gym, 
-* Better diet, 
-* Stop vaping, 
+Gym, 
+Better diet, 
+Stop vaping
 
 **HELPFUL QUOTES:**
-* "Progress over perfection"
-* "Move with urgency"
-* "Think less, act more"
+"Progress over perfection"
+"Move with urgency"
+"Think less, act more"
