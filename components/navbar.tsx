@@ -1,7 +1,7 @@
 "use client"
 
 import { usePathname, useRouter } from "next/navigation"
-import { Home, User, Settings, Calendar } from "lucide-react"
+import { Home, User, Settings, Calendar, Newspaper } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 export function BottomNavbar() {
@@ -11,6 +11,7 @@ export function BottomNavbar() {
   const navItems = [
     { icon: Home, label: "Home", path: "/dashboard" },
     { icon: Calendar, label: "Gameplans", path: "/gameplans" },
+    { icon: Newspaper, label: "News", path: "/news" },
     { icon: User, label: "Profile", path: "/profile" },
     { icon: Settings, label: "Settings", path: "/settings" },
   ]

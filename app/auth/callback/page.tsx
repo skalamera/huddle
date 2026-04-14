@@ -23,6 +23,13 @@ function CallbackContent() {
         const refreshToken = params.get('refresh_token')
 
         if (accessToken && refreshToken) {
+          // Clear demo mode data when establishing real session
+          if (typeof window !== 'undefined') {
+            sessionStorage.removeItem("demoMode")
+            sessionStorage.removeItem("demoGameplans")
+            sessionStorage.removeItem("demoUserProfile")
+          }
+
           const { error } = await supabase.auth.setSession({
             access_token: accessToken,
             refresh_token: refreshToken,
@@ -40,6 +47,13 @@ function CallbackContent() {
         // Check for code parameter (OAuth flow)
         const code = searchParams.get('code')
         if (code) {
+          // Clear demo mode data when establishing real session
+          if (typeof window !== 'undefined') {
+            sessionStorage.removeItem("demoMode")
+            sessionStorage.removeItem("demoGameplans")
+            sessionStorage.removeItem("demoUserProfile")
+          }
+
           const { error } = await supabase.auth.exchangeCodeForSession(code)
           if (error) {
             router.push(`/auth/login?error=${encodeURIComponent(error.message)}`)

@@ -93,6 +93,7 @@ export default function AllGameplansPage() {
   }
 
   const currentYearGameplans = gameplans.filter(gp => gp.year === currentYear)
+  const futureYearGameplans = gameplans.filter(gp => gp.year > currentYear)
   const pastYearGameplans = gameplans.filter(gp => gp.year < currentYear)
 
   return (
@@ -166,6 +167,39 @@ export default function AllGameplansPage() {
             <h2 className="text-2xl font-semibold mb-4 text-gradient">{currentYear} Gameplans</h2>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {currentYearGameplans.map((gameplan) => (
+                <Card
+                  key={gameplan.id}
+                  className="cursor-pointer transition-all hover:shadow-lg hover:border-primary/40 border-primary/10"
+                  onClick={() => router.push(`/gameplan/${gameplan.id}`)}
+                >
+                  <CardHeader>
+                    <div className="flex items-center justify-between">
+                      <CardTitle className="text-2xl text-gradient">{gameplan.year}</CardTitle>
+                      <Calendar className="h-5 w-5 text-primary" />
+                    </div>
+                    {gameplan.year_of && (
+                      <CardDescription className="mt-2">
+                        {gameplan.year_of}
+                      </CardDescription>
+                    )}
+                  </CardHeader>
+                  <CardContent>
+                    <Button variant="outline" className="w-full">
+                      View Gameplan
+                    </Button>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Future Year Gameplans */}
+        {futureYearGameplans.length > 0 && (
+          <div className="mb-8">
+            <h2 className="text-2xl font-semibold mb-4 text-gradient">Future Gameplans</h2>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {futureYearGameplans.map((gameplan) => (
                 <Card
                   key={gameplan.id}
                   className="cursor-pointer transition-all hover:shadow-lg hover:border-primary/40 border-primary/10"

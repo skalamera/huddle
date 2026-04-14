@@ -532,7 +532,6 @@ Health: ${data.health.filter(h => h.trim()).join(", ") || "Not specified"}
         return (
           <div className="space-y-4">
             <Label>MY THINGS</Label>
-            <p className="text-sm text-muted-foreground">Tip: Paste comma-separated values to add multiple items at once</p>
             {tempInputs.my_things.map((item, index) => (
               <div key={index} className="flex gap-2">
                 <Input
@@ -563,7 +562,6 @@ Health: ${data.health.filter(h => h.trim()).join(", ") || "Not specified"}
           <div className="space-y-6">
             <div className="space-y-4">
               <Label>IN</Label>
-              <p className="text-sm text-muted-foreground">Tip: Paste comma-separated values to add multiple items at once</p>
               {tempInputs.things_in.map((item, index) => (
                 <div key={index} className="flex gap-2">
                   <Input
@@ -590,7 +588,6 @@ Health: ${data.health.filter(h => h.trim()).join(", ") || "Not specified"}
 
             <div className="space-y-4">
               <Label>OUT</Label>
-              <p className="text-sm text-muted-foreground">Tip: Paste comma-separated values to add multiple items at once</p>
               {tempInputs.things_out.map((item, index) => (
                 <div key={index} className="flex gap-2">
                   <Input
@@ -621,7 +618,6 @@ Health: ${data.health.filter(h => h.trim()).join(", ") || "Not specified"}
         return (
           <div className="space-y-4">
             <Label>VALUES</Label>
-            <p className="text-sm text-muted-foreground">Tip: Paste comma-separated values to add multiple items at once</p>
             {tempInputs.values.map((item, index) => (
               <div key={index} className="flex gap-2">
                 <Input
@@ -651,7 +647,6 @@ Health: ${data.health.filter(h => h.trim()).join(", ") || "Not specified"}
         return (
           <div className="space-y-4">
             <Label>FINANCIAL INVESTMENTS</Label>
-            <p className="text-sm text-muted-foreground">Tip: Paste comma-separated values to add multiple items at once</p>
             {tempInputs.financial_investments.map((item, index) => (
               <Card key={index} className="p-4">
                 <div className="space-y-3">
@@ -731,7 +726,6 @@ Health: ${data.health.filter(h => h.trim()).join(", ") || "Not specified"}
         return (
           <div className="space-y-4">
             <Label>HOBBIES</Label>
-            <p className="text-sm text-muted-foreground">Tip: Paste comma-separated values to add multiple items at once</p>
             {tempInputs.hobbies.map((item, index) => (
               <div key={index} className="flex gap-2">
                 <Input
@@ -761,7 +755,6 @@ Health: ${data.health.filter(h => h.trim()).join(", ") || "Not specified"}
         return (
           <div className="space-y-4">
             <Label>HEALTH</Label>
-            <p className="text-sm text-muted-foreground">Tip: Paste comma-separated values to add multiple items at once</p>
             {tempInputs.health.map((item, index) => (
               <div key={index} className="flex gap-2">
                 <Input
@@ -802,7 +795,6 @@ Health: ${data.health.filter(h => h.trim()).join(", ") || "Not specified"}
                 {generatingQuotes ? "Generating..." : "Generate AI Quotes"}
               </Button>
             </div>
-            <p className="text-sm text-muted-foreground">Tip: Paste comma-separated values to add multiple quotes at once</p>
             {tempInputs.helpful_quotes.map((quote, index) => (
               <div key={index} className="flex gap-2">
                 <Textarea
@@ -844,7 +836,7 @@ Health: ${data.health.filter(h => h.trim()).join(", ") || "Not specified"}
         <div className="mb-6 flex justify-center">
           <Link href="/dashboard">
             <Image
-              src="/logo.svg"
+              src="/icon.svg"
               alt="Huddle Logo"
               width={80}
               height={80}
@@ -872,16 +864,26 @@ Health: ${data.health.filter(h => h.trim()).join(", ") || "Not specified"}
           <CardContent className="space-y-6">
             {renderStep()}
 
-            <div className="flex justify-between pt-4">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setCurrentStep(Math.max(0, currentStep - 1))}
-                disabled={currentStep === 0}
-              >
-                <ArrowLeft className="mr-2 h-4 w-4" />
-                Previous
-              </Button>
+            <div className="flex items-center justify-between pt-4">
+              <div className="flex gap-2">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => router.push("/dashboard")}
+                  className="text-muted-foreground hover:text-foreground"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setCurrentStep(Math.max(0, currentStep - 1))}
+                  disabled={currentStep === 0}
+                >
+                  <ArrowLeft className="mr-2 h-4 w-4" />
+                  Previous
+                </Button>
+              </div>
               <Button
                 type="button"
                 onClick={handleNext}

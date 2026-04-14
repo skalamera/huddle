@@ -1,10 +1,11 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useState, useRef } from "react"
 import { useRouter } from "next/navigation"
 import { supabase } from "@/lib/supabase"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
 import { LogOut, Calendar, Clock } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import Image from "next/image"
@@ -39,9 +40,10 @@ interface Gameplan {
   values?: string[]
   helpful_quotes?: string[]
   objectives?: Objective[]
-  financial_investments?: Array<{ name: string; goalAmount?: number }> | string[]
+  financial_investments?: Array<{ name: string; goalAmount?: number; currentAmount?: number }> | string[]
   hobbies?: string[]
   health?: string[]
+  emojis?: Record<string, Record<string, string>>
 }
 
 export default function DashboardPage() {
@@ -49,15 +51,144 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true)
   const [randomQuote, setRandomQuote] = useState<string>("")
   const [yearThemeEmoji, setYearThemeEmoji] = useState<string>("")
+  const [shouldOpenAI, setShouldOpenAI] = useState(false)
+  const [financialAmountInputs, setFinancialAmountInputs] = useState<Record<string, string>>({})
   const router = useRouter()
   const { toast } = useToast()
+  const resetCheckedRef = useRef(false)
+
+  // Check for AI assistant flag on mount and after data loads
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const flag = sessionStorage.getItem("openAIAssistant") === "true"
+      if (flag) {
+        // Wait a bit for gameplan data to load, then set the flag
+        const timer = setTimeout(() => {
+          setShouldOpenAI(true)
+          sessionStorage.removeItem("openAIAssistant")
+        }, 500)
+        return () => clearTimeout(timer)
+      }
+    }
+  }, [gameplans.length]) // Re-check when gameplans are loaded
+
+  // Auto-reset frequency progress when period changes (only check once after data loads)
+  useEffect(() => {
+    if (gameplans.length === 0 || resetCheckedRef.current) return
+    
+    const currentYear = new Date().getFullYear()
+    const currentYearGameplan = gameplans.find(gp => gp.year === currentYear)
+    if (!currentYearGameplan) return
+    
+    const now = new Date()
+    let needsUpdate = false
+    const updatedObjectives = (currentYearGameplan.objectives || []).map(obj => {
+      if (!obj.frequency || obj.completed) return obj
+      
+      const unit = obj.frequency.unit
+      let progress = obj.frequencyProgress?.current || 0
+      let periodStart = obj.frequencyProgress?.periodStart || now.toISOString()
+      let shouldReset = false
+      
+      if (unit === 'day') {
+        const lastPeriod = new Date(periodStart)
+        if (lastPeriod.toDateString() !== now.toDateString()) {
+          progress = 0
+          periodStart = now.toISOString()
+          shouldReset = true
+        }
+      } else if (unit === 'week') {
+        const lastPeriod = new Date(periodStart)
+        const weekStart = new Date(now)
+        weekStart.setDate(now.getDate() - now.getDay())
+        weekStart.setHours(0, 0, 0, 0)
+        if (lastPeriod < weekStart) {
+          progress = 0
+          periodStart = weekStart.toISOString()
+          shouldReset = true
+        }
+      } else if (unit === 'month') {
+        const lastPeriod = new Date(periodStart)
+        const monthStart = new Date(now.getFullYear(), now.getMonth(), 1)
+        if (lastPeriod.getMonth() !== now.getMonth() || lastPeriod.getFullYear() !== now.getFullYear()) {
+          progress = 0
+          periodStart = monthStart.toISOString()
+          shouldReset = true
+        }
+      }
+      
+      if (shouldReset) {
+        needsUpdate = true
+        return {
+          ...obj,
+          frequencyProgress: {
+            current: progress,
+            periodStart: periodStart
+          }
+        }
+      }
+      
+      return obj
+    })
+    
+    if (needsUpdate) {
+      resetCheckedRef.current = true
+      const isDemoMode = typeof window !== 'undefined' && sessionStorage.getItem("demoMode") === "true"
+      
+      if (isDemoMode) {
+        const storedGameplans = sessionStorage.getItem("demoGameplans")
+        if (storedGameplans) {
+          const gameplans = JSON.parse(storedGameplans)
+          const gameplan = gameplans.find((gp: any) => gp.id === currentYearGameplan.id)
+          if (gameplan) {
+            gameplan.objectives = updatedObjectives
+            sessionStorage.setItem("demoGameplans", JSON.stringify(gameplans))
+            setGameplans(gameplans)
+          }
+        }
+      } else {
+        supabase
+          .from("gameplans")
+          .update({ objectives: updatedObjectives })
+          .eq("id", currentYearGameplan.id)
+          .then(() => {
+            supabase
+              .from("gameplans")
+              .select("id, year, year_of, my_things, things_in, things_out, values, helpful_quotes, objectives, financial_investments, hobbies, health, emojis")
+              .order("year", { ascending: false })
+              .then(({ data }) => {
+                if (data) {
+                  setGameplans(data)
+                  resetCheckedRef.current = true
+                }
+              })
+          })
+      }
+    } else {
+      resetCheckedRef.current = true
+    }
+  }, [gameplans.length]) // Only run when gameplans are initially loaded
 
   useEffect(() => {
     async function loadData() {
       const currentYear = new Date().getFullYear()
       
-      // Check if demo mode is active
-      const isDemoMode = typeof window !== 'undefined' && sessionStorage.getItem("demoMode") === "true"
+      // Check for real session first - if exists, clear demo mode
+      const { data: { session } } = await supabase.auth.getSession()
+      
+      // Clear demo mode if real session exists
+      if (session && session.access_token !== "demo-token") {
+        if (typeof window !== 'undefined') {
+          sessionStorage.removeItem("demoMode")
+          sessionStorage.removeItem("demoGameplans")
+          sessionStorage.removeItem("demoUserProfile")
+        }
+      }
+      
+      // Check if demo mode is active (only if no real session or demo token)
+      const isDemoMode = (!session || session.access_token === "demo-token") &&
+        typeof window !== 'undefined' &&
+        sessionStorage.getItem("demoMode") === "true"
       
       if (isDemoMode) {
         // Load mock data
@@ -105,7 +236,7 @@ export default function DashboardPage() {
         return
       }
 
-      const { data: { session } } = await supabase.auth.getSession()
+      // Re-check session (already checked above, but ensure we have it)
       if (!session) {
         router.push("/auth/login")
         return
@@ -113,7 +244,7 @@ export default function DashboardPage() {
 
       const { data, error } = await supabase
         .from("gameplans")
-        .select("id, year, year_of, my_things, things_in, things_out, values, helpful_quotes, objectives, financial_investments, hobbies, health")
+        .select("id, year, year_of, my_things, things_in, things_out, values, helpful_quotes, objectives, financial_investments, hobbies, health, emojis")
         .order("year", { ascending: false })
 
       if (error) {
@@ -390,8 +521,8 @@ export default function DashboardPage() {
           return (
             <Card className="mt-8 border-primary/30 bg-gradient-accent shadow-sm">
               <CardHeader>
-                <CardTitle className="text-gradient">Daily Progress</CardTitle>
-                <CardDescription>Track your recurring objectives</CardDescription>
+                <CardTitle className="text-gradient">Frequency Progress</CardTitle>
+                <CardDescription>Track your daily, weekly, and monthly objectives</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 {frequencyObjectives.map((obj, idx) => {
@@ -413,11 +544,52 @@ export default function DashboardPage() {
                     return ''
                   }
 
+                  const getFrequencyBadge = () => {
+                    if (unit === 'day') {
+                      return (
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">
+                          Daily
+                        </span>
+                      )
+                    }
+                    if (unit === 'week') {
+                      return (
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200">
+                          Weekly
+                        </span>
+                      )
+                    }
+                    if (unit === 'month') {
+                      return (
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-pink-100 text-pink-800 dark:bg-pink-900 dark:text-pink-200">
+                          Monthly
+                        </span>
+                      )
+                    }
+                    return null
+                  }
+
+                  const getProgressBarColor = () => {
+                    if (unit === 'day') {
+                      return 'bg-gradient-to-r from-blue-500 to-blue-600'
+                    }
+                    if (unit === 'week') {
+                      return 'bg-gradient-to-r from-purple-500 to-purple-600'
+                    }
+                    if (unit === 'month') {
+                      return 'bg-gradient-to-r from-pink-500 to-pink-600'
+                    }
+                    return 'gradient-primary'
+                  }
+
                   return (
                     <div key={idx} className="space-y-2">
                       <div className="flex items-center justify-between text-sm">
                         <div className="flex-1">
-                          <p className="font-medium">{obj.text}</p>
+                          <div className="flex items-center gap-2 mb-1">
+                            <p className="font-medium">{obj.text}</p>
+                            {getFrequencyBadge()}
+                          </div>
                           <p className="text-xs text-muted-foreground">
                             {getPeriodLabel()} • {target}x/{unit}
                           </p>
@@ -428,7 +600,7 @@ export default function DashboardPage() {
                       </div>
                       <div className="h-3 w-full overflow-hidden rounded-full bg-muted">
                         <div
-                          className="h-full gradient-primary transition-all duration-500 shadow-sm"
+                          className={`h-full ${getProgressBarColor()} transition-all duration-500 shadow-sm`}
                           style={{ width: `${percentage}%` }}
                         />
                       </div>
@@ -476,7 +648,7 @@ export default function DashboardPage() {
                               if (!error) {
                                 const { data } = await supabase
                                   .from("gameplans")
-                                  .select("id, year, year_of, my_things, things_in, things_out, values, helpful_quotes, objectives, financial_investments, hobbies, health")
+                                  .select("id, year, year_of, my_things, things_in, things_out, values, helpful_quotes, objectives, financial_investments, hobbies, health, emojis")
                                   .order("year", { ascending: false })
                                 setGameplans(data || [])
                               } else {
@@ -560,7 +732,7 @@ export default function DashboardPage() {
                               if (!error) {
                                 const { data } = await supabase
                                   .from("gameplans")
-                                  .select("id, year, year_of, my_things, things_in, things_out, values, helpful_quotes, objectives, financial_investments, hobbies, health")
+                                  .select("id, year, year_of, my_things, things_in, things_out, values, helpful_quotes, objectives, financial_investments, hobbies, health, emojis")
                                   .order("year", { ascending: false })
                                 setGameplans(data || [])
                               } else {
@@ -581,6 +753,255 @@ export default function DashboardPage() {
                           size="sm"
                           className="ml-auto"
                           onClick={() => router.push(`/gameplan/${obj.gameplanId}`)}
+                        >
+                          View
+                        </Button>
+                      </div>
+                    </div>
+                  )
+                })}
+              </CardContent>
+            </Card>
+          )
+        })()}
+
+        {/* Financial Goals Progress */}
+        {(() => {
+          // Only show financial goals from current year gameplan
+          const currentYearGameplan = gameplans.find(gp => gp.year === currentYear)
+          if (!currentYearGameplan) return null
+          
+          const getEmoji = (itemName: string): string => {
+            return currentYearGameplan.emojis?.financial_investments?.[itemName] || "✔️"
+          }
+          
+          const financialGoals = (currentYearGameplan.financial_investments || [])
+            .map((item) => {
+              let parsedItem = item
+              if (typeof item === 'string') {
+                try {
+                  const parsed = JSON.parse(item)
+                  if (parsed && typeof parsed === 'object' && parsed.name) {
+                    parsedItem = parsed
+                  } else {
+                    parsedItem = { name: item }
+                  }
+                } catch (e) {
+                  parsedItem = { name: item }
+                }
+              }
+              return parsedItem
+            })
+            .filter((item: any) => item.goalAmount && item.goalAmount > 0)
+            .map((item: any) => ({
+              name: typeof item === 'string' ? item : item.name,
+              goalAmount: item.goalAmount,
+              currentAmount: item.currentAmount || 0,
+              gameplanId: currentYearGameplan.id,
+            }))
+
+          if (financialGoals.length === 0) return null
+
+          return (
+            <Card className="mt-8 border-primary/30 bg-gradient-accent shadow-sm">
+              <CardHeader>
+                <CardTitle className="text-gradient">Financial Goals</CardTitle>
+                <CardDescription>Track your investment progress</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {financialGoals.map((goal, idx) => {
+                  const percentage = Math.min((goal.currentAmount / goal.goalAmount) * 100, 100)
+                  
+                  return (
+                    <div key={idx} className="space-y-2">
+                      <div className="flex items-center justify-between text-sm">
+                        <div className="flex-1">
+                          <p className="font-medium flex items-center gap-2">
+                            <span className="text-xl">{getEmoji(goal.name)}</span>
+                            {goal.name}
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            ${goal.currentAmount.toLocaleString()} / ${goal.goalAmount.toLocaleString()}
+                          </p>
+                        </div>
+                        <div className="text-right">
+                          <p className="font-bold text-primary">{Math.round(percentage)}%</p>
+                        </div>
+                      </div>
+                      <div className="h-3 w-full overflow-hidden rounded-full bg-muted">
+                        <div
+                          className="h-full gradient-primary transition-all duration-500 shadow-sm"
+                          style={{ width: `${percentage}%` }}
+                        />
+                      </div>
+                      <div className="flex gap-2 items-center">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={async () => {
+                            const gameplan = gameplans.find(gp => gp.id === goal.gameplanId)
+                            if (!gameplan) return
+
+                            const inputValue = financialAmountInputs[goal.name] || ""
+                            const amount = parseFloat(inputValue) || 0
+                            const newAmount = Math.max(0, goal.currentAmount - amount)
+                            
+                            if (amount > 0) {
+                              setFinancialAmountInputs({ ...financialAmountInputs, [goal.name]: "" })
+                            }
+                            
+                            const updatedInvestments = (gameplan.financial_investments || []).map((item: any) => {
+                              let parsedItem = item
+                              if (typeof item === 'string') {
+                                try {
+                                  const parsed = JSON.parse(item)
+                                  if (parsed && typeof parsed === 'object' && parsed.name) {
+                                    parsedItem = parsed
+                                  } else {
+                                    parsedItem = { name: item }
+                                  }
+                                } catch (e) {
+                                  parsedItem = { name: item }
+                                }
+                              }
+                              const itemName = typeof parsedItem === 'string' ? parsedItem : parsedItem.name
+                              if (itemName === goal.name) {
+                                return { ...parsedItem, currentAmount: newAmount }
+                              }
+                              return parsedItem
+                            })
+
+                            const isDemoMode = typeof window !== 'undefined' && sessionStorage.getItem("demoMode") === "true"
+                            
+                            if (isDemoMode) {
+                              const storedGameplans = sessionStorage.getItem("demoGameplans")
+                              if (storedGameplans) {
+                                const gameplans = JSON.parse(storedGameplans)
+                                const gameplan = gameplans.find((gp: any) => gp.id === goal.gameplanId)
+                                if (gameplan) {
+                                  gameplan.financial_investments = updatedInvestments
+                                  sessionStorage.setItem("demoGameplans", JSON.stringify(gameplans))
+                                  setGameplans(gameplans)
+                                }
+                              }
+                            } else {
+                              const { error } = await supabase
+                                .from("gameplans")
+                                .update({ financial_investments: updatedInvestments })
+                                .eq("id", goal.gameplanId)
+
+                              if (!error) {
+                                const { data } = await supabase
+                                  .from("gameplans")
+                                  .select("id, year, year_of, my_things, things_in, things_out, values, helpful_quotes, objectives, financial_investments, hobbies, health, emojis")
+                                  .order("year", { ascending: false })
+                                setGameplans(data || [])
+                              } else {
+                                toast({
+                                  title: "Error",
+                                  description: error.message,
+                                  variant: "destructive",
+                                })
+                              }
+                            }
+                          }}
+                          disabled={goal.currentAmount === 0}
+                        >
+                          -
+                        </Button>
+                        <Input
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          placeholder="Amount"
+                          value={financialAmountInputs[goal.name] || ""}
+                          onChange={(e) => {
+                            setFinancialAmountInputs({
+                              ...financialAmountInputs,
+                              [goal.name]: e.target.value
+                            })
+                          }}
+                          className="w-24 h-8 text-sm"
+                        />
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={async () => {
+                            const gameplan = gameplans.find(gp => gp.id === goal.gameplanId)
+                            if (!gameplan) return
+
+                            const inputValue = financialAmountInputs[goal.name] || ""
+                            const amount = parseFloat(inputValue) || 0
+                            const newAmount = Math.min(goal.goalAmount, goal.currentAmount + amount)
+                            
+                            if (amount > 0) {
+                              setFinancialAmountInputs({ ...financialAmountInputs, [goal.name]: "" })
+                            }
+                            
+                            const updatedInvestments = (gameplan.financial_investments || []).map((item: any) => {
+                              let parsedItem = item
+                              if (typeof item === 'string') {
+                                try {
+                                  const parsed = JSON.parse(item)
+                                  if (parsed && typeof parsed === 'object' && parsed.name) {
+                                    parsedItem = parsed
+                                  } else {
+                                    parsedItem = { name: item }
+                                  }
+                                } catch (e) {
+                                  parsedItem = { name: item }
+                                }
+                              }
+                              const itemName = typeof parsedItem === 'string' ? parsedItem : parsedItem.name
+                              if (itemName === goal.name) {
+                                return { ...parsedItem, currentAmount: newAmount }
+                              }
+                              return parsedItem
+                            })
+
+                            const isDemoMode = typeof window !== 'undefined' && sessionStorage.getItem("demoMode") === "true"
+                            
+                            if (isDemoMode) {
+                              const storedGameplans = sessionStorage.getItem("demoGameplans")
+                              if (storedGameplans) {
+                                const gameplans = JSON.parse(storedGameplans)
+                                const gameplan = gameplans.find((gp: any) => gp.id === goal.gameplanId)
+                                if (gameplan) {
+                                  gameplan.financial_investments = updatedInvestments
+                                  sessionStorage.setItem("demoGameplans", JSON.stringify(gameplans))
+                                  setGameplans(gameplans)
+                                }
+                              }
+                            } else {
+                              const { error } = await supabase
+                                .from("gameplans")
+                                .update({ financial_investments: updatedInvestments })
+                                .eq("id", goal.gameplanId)
+
+                              if (!error) {
+                                const { data } = await supabase
+                                  .from("gameplans")
+                                  .select("id, year, year_of, my_things, things_in, things_out, values, helpful_quotes, objectives, financial_investments, hobbies, health, emojis")
+                                  .order("year", { ascending: false })
+                                setGameplans(data || [])
+                              } else {
+                                toast({
+                                  title: "Error",
+                                  description: error.message,
+                                  variant: "destructive",
+                                })
+                              }
+                            }
+                          }}
+                          disabled={goal.currentAmount >= goal.goalAmount}
+                        >
+                          +
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="ml-auto"
+                          onClick={() => router.push(`/gameplan/${goal.gameplanId}`)}
                         >
                           View
                         </Button>
@@ -616,6 +1037,7 @@ export default function DashboardPage() {
               health: currentYearGameplan.health,
               helpful_quotes: currentYearGameplan.helpful_quotes,
             }}
+            initialOpen={shouldOpenAI}
           />
         )
       })()}

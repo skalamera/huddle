@@ -59,11 +59,10 @@ Family
 
 **FINANCIAL INVESTMENTS**
 Equities, 
-Index funds, 
-BTC, 
-ETH, 
-Learn, 
-How to play piano
+Quantum ETF, 
+S&P 500,
+Bitcoin, 
+Ethereum
 
 **HOBBIES**
 Racing, 

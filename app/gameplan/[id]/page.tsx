@@ -66,6 +66,7 @@ interface Gameplan {
   financial_investments?: Array<{
     name: string
     goalAmount?: number
+    currentAmount?: number
   }>
   hobbies?: string[]
   health?: string[]
@@ -82,6 +83,7 @@ export default function GameplanPage() {
   const [editing, setEditing] = useState(false)
   const [editData, setEditData] = useState<Gameplan | null>(null)
   const [emojis, setEmojis] = useState<Record<string, Record<string, string>>>({})
+  const [financialAmountInputs, setFinancialAmountInputs] = useState<Record<number, string>>({})
 
   useEffect(() => {
     async function loadGameplan() {
@@ -130,15 +132,35 @@ export default function GameplanPage() {
         })
         router.push("/dashboard")
       } else {
-        setGameplan(data)
-        setEditData(data)
+        // Parse financial_investments if they're JSON strings
+        const parsedData = {
+          ...data,
+          financial_investments: (data.financial_investments || []).map((item: any) => {
+            if (typeof item === 'string') {
+              // Try to parse JSON string
+              try {
+                const parsed = JSON.parse(item)
+                if (parsed && typeof parsed === 'object' && parsed.name) {
+                  return parsed
+                }
+              } catch (e) {
+                // If parsing fails, it's just a plain string
+                return item
+              }
+            }
+            return item
+          })
+        }
+        
+        setGameplan(parsedData)
+        setEditData(parsedData)
         
         // Load or generate emojis
-        if (data.emojis) {
-          setEmojis(data.emojis)
+        if (parsedData.emojis) {
+          setEmojis(parsedData.emojis)
         } else {
           // Generate emojis if not stored
-          generateEmojisForGameplan(data)
+          generateEmojisForGameplan(parsedData)
         }
       }
 
@@ -224,6 +246,77 @@ export default function GameplanPage() {
     const { error } = await supabase
       .from("gameplans")
       .update({ objectives: newObjectives })
+      .eq("id", gameplan.id)
+
+    if (error) {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      })
+      // Revert on error
+      setGameplan(gameplan)
+    } else {
+      toast({
+        title: "Updated",
+        description: "Progress saved!",
+      })
+    }
+  }
+
+  async function updateFinancialProgress(index: number, newAmount: number) {
+    if (!gameplan || !gameplan.financial_investments) return
+
+    const newInvestments = [...gameplan.financial_investments].map((item, i) => {
+      if (i !== index) return item
+      
+      // Parse item if needed
+      let parsedItem = item
+      if (typeof item === 'string') {
+        try {
+          const parsed = JSON.parse(item)
+          if (parsed && typeof parsed === 'object' && parsed.name) {
+            parsedItem = parsed
+          } else {
+            parsedItem = { name: item }
+          }
+        } catch (e) {
+          parsedItem = { name: item }
+        }
+      }
+      
+      return {
+        ...parsedItem,
+        currentAmount: newAmount,
+      }
+    })
+
+    const updatedGameplan = { ...gameplan, financial_investments: newInvestments }
+    setGameplan(updatedGameplan)
+
+    const isDemoMode = typeof window !== 'undefined' && sessionStorage.getItem("demoMode") === "true"
+    
+    if (isDemoMode) {
+      // Update mock data in sessionStorage
+      const storedGameplans = sessionStorage.getItem("demoGameplans")
+      if (storedGameplans) {
+        const gameplans = JSON.parse(storedGameplans)
+        const gameplanIndex = gameplans.findIndex((gp: any) => gp.id === gameplan.id)
+        if (gameplanIndex !== -1) {
+          gameplans[gameplanIndex].financial_investments = newInvestments
+          sessionStorage.setItem("demoGameplans", JSON.stringify(gameplans))
+        }
+      }
+      toast({
+        title: "Updated",
+        description: "Progress saved! (Demo Mode)",
+      })
+      return
+    }
+
+    const { error } = await supabase
+      .from("gameplans")
+      .update({ financial_investments: newInvestments })
       .eq("id", gameplan.id)
 
     if (error) {
@@ -639,18 +732,20 @@ export default function GameplanPage() {
                           >
                             Add Sub-item
                           </Button>
-                          {(editData?.objectives || []).length > 1 && (
-                            <Button
-                              type="button"
-                              variant="outline"
-                              onClick={() => {
-                                const newObjectives = (editData?.objectives || []).filter((_, i) => i !== index)
-                                setEditData({ ...editData!, objectives: newObjectives })
-                              }}
-                            >
-                              Remove Objective
-                            </Button>
-                          )}
+                          <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => {
+                              const newObjectives = (editData?.objectives || []).filter((_, i) => i !== index)
+                              // Keep at least one empty objective if removing the last one
+                              setEditData({ 
+                                ...editData!, 
+                                objectives: newObjectives.length > 0 ? newObjectives : [{ text: "", completed: false }]
+                              })
+                            }}
+                          >
+                            Remove Objective
+                          </Button>
                         </div>
                       </div>
                     </Card>
@@ -921,7 +1016,21 @@ export default function GameplanPage() {
                 <div className="space-y-4">
                   <Label>FINANCIAL INVESTMENTS</Label>
                   {(editData?.financial_investments || []).map((item, index) => {
-                    const investment = typeof item === 'string' ? { name: item } : item
+                    // Parse JSON strings if needed
+                    let investment = item
+                    if (typeof item === 'string') {
+                      try {
+                        const parsed = JSON.parse(item)
+                        if (parsed && typeof parsed === 'object' && parsed.name) {
+                          investment = parsed
+                        } else {
+                          investment = { name: item }
+                        }
+                      } catch (e) {
+                        // If parsing fails, it's just a plain string
+                        investment = { name: item }
+                      }
+                    }
                     return (
                       <Card key={index} className="p-4">
                         <div className="space-y-3">
@@ -934,8 +1043,8 @@ export default function GameplanPage() {
                             }}
                             placeholder="e.g., Equities, Index funds, BTC"
                           />
-                          <div className="flex gap-2">
-                            <div className="flex-1">
+                          <div className="grid grid-cols-2 gap-2">
+                            <div>
                               <Label htmlFor={`edit-goal-${index}`} className="text-xs text-muted-foreground">
                                 Goal Amount (optional)
                               </Label>
@@ -960,20 +1069,45 @@ export default function GameplanPage() {
                                 className="mt-1"
                               />
                             </div>
-                            {(editData?.financial_investments || []).length > 1 && (
-                              <Button
-                                type="button"
-                                variant="outline"
-                                onClick={() => {
-                                  const newInvestments = (editData?.financial_investments || []).filter((_, i) => i !== index)
+                            <div>
+                              <Label htmlFor={`edit-current-${index}`} className="text-xs text-muted-foreground">
+                                Current Amount (optional)
+                              </Label>
+                              <Input
+                                id={`edit-current-${index}`}
+                                type="number"
+                                min="0"
+                                step="0.01"
+                                value={investment.currentAmount || ""}
+                                onChange={(e) => {
+                                  const val = parseFloat(e.target.value)
+                                  const newInvestments = [...(editData?.financial_investments || [])]
+                                  if (!isNaN(val) && val >= 0) {
+                                    newInvestments[index] = { ...investment, currentAmount: val }
+                                  } else if (e.target.value === "") {
+                                    const { currentAmount, ...rest } = investment
+                                    newInvestments[index] = rest
+                                  }
                                   setEditData({ ...editData!, financial_investments: newInvestments })
                                 }}
-                                className="mt-6"
-                              >
-                                Remove
-                              </Button>
-                            )}
+                                placeholder="e.g., 5000"
+                                className="mt-1"
+                              />
+                            </div>
                           </div>
+                          {(editData?.financial_investments || []).length > 1 && (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              onClick={() => {
+                                const newInvestments = (editData?.financial_investments || []).filter((_, i) => i !== index)
+                                setEditData({ ...editData!, financial_investments: newInvestments })
+                              }}
+                              className="mt-2"
+                            >
+                              Remove
+                            </Button>
+                          )}
                         </div>
                       </Card>
                     )
@@ -1277,20 +1411,104 @@ Health: ${(editData?.health || []).join(", ") || "Not specified"}
                   <CardContent>
                     <ul className="space-y-2">
                       {gameplan.financial_investments.map((item, index) => {
+                        // Parse item if it's a JSON string
+                        let parsedItem = item
+                        if (typeof item === 'string') {
+                          try {
+                            const parsed = JSON.parse(item)
+                            if (parsed && typeof parsed === 'object' && parsed.name) {
+                              parsedItem = parsed
+                            }
+                          } catch (e) {
+                            // If parsing fails, it's just a plain string
+                            parsedItem = item
+                          }
+                        }
+                        
                         // Handle both string and object formats
-                        const itemName = typeof item === 'string' ? item : (item?.name || String(item))
-                        const goalAmount = typeof item === 'object' && item?.goalAmount ? item.goalAmount : null
+                        const itemName = typeof parsedItem === 'string' ? parsedItem : (parsedItem?.name || String(parsedItem))
+                        const goalAmount = typeof parsedItem === 'object' && parsedItem?.goalAmount ? parsedItem.goalAmount : null
+                        const currentAmount = typeof parsedItem === 'object' && parsedItem?.currentAmount ? parsedItem.currentAmount : 0
                         
                         return (
-                          <li key={index} className="flex items-center justify-between gap-2">
-                            <div className="flex items-center gap-2">
-                              <span className="text-xl">{getEmoji('financial_investments', itemName)}</span>
-                              <span>{itemName}</span>
+                          <li key={index} className="space-y-2">
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="flex items-center gap-2">
+                                <span className="text-xl">{getEmoji('financial_investments', itemName)}</span>
+                                <span>{itemName}</span>
+                              </div>
+                              {goalAmount !== null && (
+                                <div className="text-right">
+                                  <span className="text-sm font-semibold text-primary">
+                                    ${currentAmount.toLocaleString()} / ${goalAmount.toLocaleString()}
+                                  </span>
+                                  <span className="text-xs text-muted-foreground ml-2">
+                                    ({Math.round((currentAmount / goalAmount) * 100)}%)
+                                  </span>
+                                </div>
+                              )}
                             </div>
                             {goalAmount !== null && (
-                              <span className="text-sm font-semibold text-primary">
-                                Goal: {goalAmount.toLocaleString()}
-                              </span>
+                              <div className="space-y-2">
+                                <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+                                  <div
+                                    className="h-full gradient-primary transition-all duration-500 shadow-sm"
+                                    style={{ width: `${Math.min((currentAmount / goalAmount) * 100, 100)}%` }}
+                                  />
+                                </div>
+                                <div className="flex gap-2 items-center">
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={async () => {
+                                      const inputValue = financialAmountInputs[index] || ""
+                                      const amount = parseFloat(inputValue) || 0
+                                      const newAmount = Math.max(0, currentAmount - amount)
+                                      
+                                      if (amount > 0) {
+                                        setFinancialAmountInputs({ ...financialAmountInputs, [index]: "" })
+                                      }
+                                      
+                                      await updateFinancialProgress(index, newAmount)
+                                    }}
+                                    disabled={currentAmount === 0}
+                                  >
+                                    -
+                                  </Button>
+                                  <Input
+                                    type="number"
+                                    min="0"
+                                    step="0.01"
+                                    placeholder="Amount"
+                                    value={financialAmountInputs[index] || ""}
+                                    onChange={(e) => {
+                                      setFinancialAmountInputs({
+                                        ...financialAmountInputs,
+                                        [index]: e.target.value
+                                      })
+                                    }}
+                                    className="w-24 h-8 text-sm"
+                                  />
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={async () => {
+                                      const inputValue = financialAmountInputs[index] || ""
+                                      const amount = parseFloat(inputValue) || 0
+                                      const newAmount = Math.min(goalAmount, currentAmount + amount)
+                                      
+                                      if (amount > 0) {
+                                        setFinancialAmountInputs({ ...financialAmountInputs, [index]: "" })
+                                      }
+                                      
+                                      await updateFinancialProgress(index, newAmount)
+                                    }}
+                                    disabled={currentAmount >= goalAmount}
+                                  >
+                                    +
+                                  </Button>
+                                </div>
+                              </div>
                             )}
                           </li>
                         )

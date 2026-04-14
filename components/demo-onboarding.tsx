@@ -11,7 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { ChevronLeft, ChevronRight, X, Target, Calendar, TrendingUp, MessageCircle, Sparkles, CheckCircle2 } from "lucide-react"
+import { ChevronLeft, ChevronRight, Target, Calendar, TrendingUp, Sparkles, CheckCircle2, Newspaper, FileText, BarChart3, Bot, Hand } from "lucide-react"
 import { cn } from "@/lib/utils"
 import Image from "next/image"
 
@@ -22,8 +22,8 @@ interface DemoOnboardingProps {
 
 const slides = [
   {
-    title: "Welcome to Huddle! 👋",
-    description: "Your personal gameplan companion for achieving your goals",
+    title: "Welcome to Huddle!",
+    description: "Your personal gameplan companion and AI assistant for achieving your goals",
     content: (
       <div className="space-y-4 text-center">
         <div className="flex justify-center mb-6">
@@ -42,7 +42,7 @@ const slides = [
     ),
   },
   {
-    title: "Create Your Gameplan 📋",
+    title: "Create Your Gameplan",
     description: "Set your year theme, objectives, and goals",
     content: (
       <div className="space-y-4">
@@ -67,7 +67,7 @@ const slides = [
     ),
   },
   {
-    title: "Track Your Progress 📊",
+    title: "Track Your Progress",
     description: "Monitor deadlines and daily habits",
     content: (
       <div className="space-y-4">
@@ -99,12 +99,20 @@ const slides = [
     ),
   },
   {
-    title: "AI-Powered Features 🤖",
+    title: "AI-Powered Features",
     description: "Get personalized help and inspiration",
     content: (
       <div className="space-y-4">
         <div className="p-4 rounded-lg border border-primary/30 bg-gradient-accent">
-          <MessageCircle className="h-8 w-8 text-primary mb-2" />
+          <div className="inline-flex items-center justify-center rounded-full gradient-primary p-3 mb-3 w-14 h-14">
+            <Image
+              src="/ai chat.svg"
+              alt="AI Assistant"
+              width={32}
+              height={32}
+              className="h-8 w-8"
+            />
+          </div>
           <h3 className="font-semibold mb-2">AI Assistant</h3>
           <p className="text-sm text-muted-foreground mb-3">
             Chat with your personal AI coach about your goals, get career advice, and stay motivated.
@@ -124,7 +132,41 @@ const slides = [
     ),
   },
   {
-    title: "You're All Set! 🎉",
+    title: "Personalized News",
+    description: "Stay informed with articles relevant to your goals",
+    content: (
+      <div className="space-y-4">
+        <div className="p-4 rounded-lg border border-primary/30 bg-gradient-accent">
+          <Newspaper className="h-8 w-8 text-primary mb-2" />
+          <h3 className="font-semibold mb-2">AI-Generated Keywords</h3>
+          <p className="text-sm text-muted-foreground mb-3">
+            Our AI analyzes your gameplan and generates relevant search keywords to find articles that matter to you.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">fitness trends</span>
+            <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">investment strategies</span>
+            <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">career growth</span>
+          </div>
+        </div>
+        <div className="p-4 rounded-lg border border-primary/20 bg-gradient-accent">
+          <h3 className="font-semibold mb-2">Relevant Articles</h3>
+          <p className="text-sm text-muted-foreground mb-3">
+            Get curated news articles from Google News that align with your objectives, values, and interests.
+          </p>
+          <div className="bg-background rounded p-3 text-sm space-y-2">
+            <div className="flex items-start justify-between">
+              <div className="flex-1">
+                <p className="font-medium text-xs">Latest Fitness Trends for 2026</p>
+                <p className="text-xs text-muted-foreground mt-1">TechCrunch • 2 hours ago</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    ),
+  },
+  {
+    title: "You're All Set!",
     description: "Start exploring your demo gameplan",
     content: (
       <div className="space-y-4 text-center">
@@ -170,6 +212,10 @@ export function DemoOnboarding({ open, onOpenChange }: DemoOnboardingProps) {
     if (currentSlide < slides.length - 1) {
       setCurrentSlide(currentSlide + 1)
     } else {
+      // Set flag to open AI assistant when dashboard loads
+      if (typeof window !== 'undefined') {
+        sessionStorage.setItem("openAIAssistant", "true")
+      }
       handleClose()
     }
   }
@@ -191,26 +237,20 @@ export function DemoOnboarding({ open, onOpenChange }: DemoOnboardingProps) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-hidden flex flex-col p-0">
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-hidden flex flex-col p-0 [&>button]:hidden">
         <DialogHeader className="px-6 pt-6 pb-4 border-b">
-          <div className="flex items-center justify-between">
-            <div>
-              <DialogTitle className="text-2xl font-bold text-gradient">
-                {slides[currentSlide].title}
-              </DialogTitle>
-              <DialogDescription className="mt-2 text-base">
-                {slides[currentSlide].description}
-              </DialogDescription>
-            </div>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={handleClose}
-              className="h-8 w-8"
-            >
-              <X className="h-4 w-4" />
-            </Button>
-          </div>
+          <DialogTitle className="text-2xl font-bold text-gradient flex items-center justify-center gap-2">
+            {currentSlide === 0 && <Hand className="h-6 w-6 text-primary" />}
+            {currentSlide === 1 && <FileText className="h-6 w-6 text-primary" />}
+            {currentSlide === 2 && <BarChart3 className="h-6 w-6 text-primary" />}
+            {currentSlide === 3 && <Bot className="h-6 w-6 text-primary" />}
+            {currentSlide === 4 && <Newspaper className="h-6 w-6 text-primary" />}
+            {currentSlide === 5 && <CheckCircle2 className="h-6 w-6 text-primary" />}
+            {slides[currentSlide].title}
+          </DialogTitle>
+          <DialogDescription className="mt-2 text-base">
+            {slides[currentSlide].description}
+          </DialogDescription>
         </DialogHeader>
 
         <div className="flex-1 overflow-y-auto px-6 py-6">
@@ -235,8 +275,8 @@ export function DemoOnboarding({ open, onOpenChange }: DemoOnboardingProps) {
             ))}
           </div>
 
-          {/* Navigation and checkbox */}
-          <div className="flex items-center justify-between">
+          {/* Navigation buttons */}
+          <div className="flex items-center justify-between mb-3">
             <Button
               variant="outline"
               onClick={handlePrevious}
@@ -247,20 +287,6 @@ export function DemoOnboarding({ open, onOpenChange }: DemoOnboardingProps) {
               Previous
             </Button>
 
-            <div className="flex items-center gap-2">
-              <Checkbox
-                id="dont-show-again"
-                checked={dontShowAgain}
-                onCheckedChange={(checked) => setDontShowAgain(checked === true)}
-              />
-              <Label
-                htmlFor="dont-show-again"
-                className="text-sm text-muted-foreground cursor-pointer"
-              >
-                Don't show this again
-              </Label>
-            </div>
-
             <Button
               onClick={handleNext}
               className="gradient-primary text-white hover:opacity-90 flex items-center gap-2"
@@ -268,6 +294,21 @@ export function DemoOnboarding({ open, onOpenChange }: DemoOnboardingProps) {
               {isLastSlide ? "Get Started" : "Next"}
               {!isLastSlide && <ChevronRight className="h-4 w-4" />}
             </Button>
+          </div>
+
+          {/* Don't show again checkbox */}
+          <div className="flex items-center justify-center gap-2">
+            <Checkbox
+              id="dont-show-again"
+              checked={dontShowAgain}
+              onCheckedChange={(checked) => setDontShowAgain(checked === true)}
+            />
+            <Label
+              htmlFor="dont-show-again"
+              className="text-sm text-muted-foreground cursor-pointer"
+            >
+              Don't show this again
+            </Label>
           </div>
         </div>
       </DialogContent>

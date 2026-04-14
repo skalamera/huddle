@@ -21,6 +21,7 @@ export interface Objective {
 export interface FinancialInvestment {
   name: string
   goalAmount?: number
+  currentAmount?: number
 }
 
 export interface Gameplan {
@@ -110,24 +111,6 @@ export const mockGameplans: Gameplan[] = [
         ]
       },
       {
-        text: "Save $50,000 for down payment",
-        completed: false,
-        deadline: "2026-12-31",
-        frequency: {
-          value: 1,
-          unit: "month"
-        },
-        frequencyProgress: {
-          current: 0,
-          periodStart: new Date().toISOString()
-        },
-        subItems: [
-          { text: "Set up automatic transfers", completed: true },
-          { text: "Reduce monthly expenses by 20%", completed: false },
-          { text: "Increase income through side projects", completed: false }
-        ]
-      },
-      {
         text: "Read 24 books this year",
         completed: false,
         deadline: "2026-12-31",
@@ -159,12 +142,12 @@ export const mockGameplans: Gameplan[] = [
       }
     ],
     financial_investments: [
-      { name: "S&P 500 Index Fund", goalAmount: 25000 },
-      { name: "Individual Stocks", goalAmount: 10000 },
-      { name: "Cryptocurrency (BTC)", goalAmount: 5000 },
-      { name: "Real Estate REITs", goalAmount: 15000 },
-      { name: "Emergency Fund", goalAmount: 20000 },
-      { name: "Roth IRA", goalAmount: 7000 }
+      { name: "S&P 500 Index Fund", goalAmount: 25000, currentAmount: 15000 },
+      { name: "Individual Stocks", goalAmount: 10000, currentAmount: 7500 },
+      { name: "Cryptocurrency (BTC)", goalAmount: 5000, currentAmount: 3200 },
+      { name: "Real Estate REITs", goalAmount: 15000, currentAmount: 8500 },
+      { name: "Emergency Fund", goalAmount: 20000, currentAmount: 12000 },
+      { name: "Roth IRA", goalAmount: 7000, currentAmount: 4500 }
     ],
     hobbies: [
       "Photography",
@@ -315,8 +298,8 @@ export const mockGameplans: Gameplan[] = [
       }
     ],
     financial_investments: [
-      { name: "401(k) Contribution", goalAmount: 22500 },
-      { name: "High Yield Savings", goalAmount: 10000 }
+      { name: "401(k) Contribution", goalAmount: 22500, currentAmount: 18000 },
+      { name: "High Yield Savings", goalAmount: 10000, currentAmount: 6500 }
     ],
     hobbies: [
       "Hiking",

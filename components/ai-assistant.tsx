@@ -4,8 +4,9 @@ import { useState, useRef, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
-import { MessageCircle, Send, X, Loader2 } from "lucide-react"
+import { Send, X, Loader2 } from "lucide-react"
 import { cn } from "@/lib/utils"
+import Image from "next/image"
 
 interface Message {
   role: "user" | "assistant"
@@ -26,7 +27,7 @@ interface GameplanData {
     frequency?: { value: number; unit: string }
     subItems?: Array<{ text: string; completed: boolean }>
   }>
-  financial_investments?: Array<{ name: string; goalAmount?: number }> | string[]
+  financial_investments?: Array<{ name: string; goalAmount?: number; currentAmount?: number }> | string[]
   hobbies?: string[]
   health?: string[]
   helpful_quotes?: string[]
@@ -34,14 +35,15 @@ interface GameplanData {
 
 interface AIAssistantProps {
   gameplan: GameplanData
+  initialOpen?: boolean
 }
 
-export function AIAssistant({ gameplan }: AIAssistantProps) {
-  const [isOpen, setIsOpen] = useState(false)
+export function AIAssistant({ gameplan, initialOpen = false }: AIAssistantProps) {
+  const [isOpen, setIsOpen] = useState(initialOpen)
   const [messages, setMessages] = useState<Message[]>([
     {
       role: "assistant",
-      content: `Hi! I'm your Huddle AI assistant. I've reviewed your ${gameplan.year} gameplan and I'm here to help you with life coaching, career advice, personal development, and staying on track with your goals. What would you like to chat about?`,
+      content: `Hi! I'm your personal Huddle AI assistant. I'm deeply familiar with the yearly gameplans you add to Huddle, ensuring my coaching is always tailored to your specific vision. You can chat with me 24/7 by clicking the purple bubble at the bottom right of the Home tab. Whether you need career advice, personal development, or just a push to stay on track, I'm here to help you smash your goals!`,
     },
   ])
   const [input, setInput] = useState("")
@@ -55,6 +57,16 @@ export function AIAssistant({ gameplan }: AIAssistantProps) {
   useEffect(() => {
     scrollToBottom()
   }, [messages])
+
+  useEffect(() => {
+    if (initialOpen) {
+      // Small delay to ensure component is fully mounted
+      const timer = setTimeout(() => {
+        setIsOpen(true)
+      }, 100)
+      return () => clearTimeout(timer)
+    }
+  }, [initialOpen])
 
   async function handleSend() {
     if (!input.trim() || isLoading) return
@@ -167,7 +179,13 @@ Respond in a conversational, supportive tone. Be specific and actionable. Refere
           className="gradient-primary text-white hover:opacity-90 shadow-lg rounded-full h-14 w-14 p-0"
           size="icon"
         >
-          <MessageCircle className="h-6 w-6" />
+          <Image
+            src="/ai chat.svg"
+            alt="Huddle AI Assistant"
+            width={32}
+            height={32}
+            className="h-8 w-8"
+          />
         </Button>
       </div>
     )
@@ -179,7 +197,13 @@ Respond in a conversational, supportive tone. Be specific and actionable. Refere
         <CardHeader className="pb-3 bg-gradient-to-r from-purple-50 to-pink-50 border-b border-primary/20">
           <div className="flex items-center justify-between">
             <CardTitle className="text-lg font-bold text-gradient flex items-center gap-2">
-              <MessageCircle className="h-5 w-5" />
+              <Image
+                src="/ai_chat_header.svg"
+                alt="Huddle"
+                width={28}
+                height={28}
+                className="h-7 w-7"
+              />
               AI Assistant
             </CardTitle>
             <Button

@@ -39,6 +39,13 @@ export default function LoginPage() {
         e.preventDefault()
         setLoading(true)
 
+        // Clear demo mode data when logging in with real credentials
+        if (typeof window !== 'undefined') {
+          sessionStorage.removeItem("demoMode")
+          sessionStorage.removeItem("demoGameplans")
+          sessionStorage.removeItem("demoUserProfile")
+        }
+
         const { error } = await supabase.auth.signInWithPassword({
           email,
           password,
